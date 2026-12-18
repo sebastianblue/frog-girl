@@ -331,6 +331,7 @@ function tri(a,b,c,tex,cast=0,mat=0){
  let x0=max(0,Math.ceil(min(ax,bx,cx))),x1=min(W-1,floor(max(ax,bx,cx))),y0=max(0,Math.ceil(min(ay,by,cy))),y1=min(H-1,floor(max(ay,by,cy)));
  if(x0>x1||y0>y1)return;
  const inv=1/det;
+ if(cast&&activeId){const b=castBox[activeId];if(x0<b[0])b[0]=x0;if(y0<b[1])b[1]=y0;if(x1>b[2])b[2]=x1;if(y1>b[3])b[3]=y1}
  for(let y=y0;y<=y1;y++)for(let x=x0,k=y*W+x;x<=x1;x++,k++){
   const q=((x-ax)*vy-(y-ay)*vx)*inv,p=((y-ay)*ux-(x-ax)*uy)*inv,r=1-q-p;
   if(q<-.001||p<-.001||r<-.001)continue;
@@ -366,6 +367,9 @@ function wood(){
 const timber=wood(),nail={w:1,h:1,d:[col(86,72,58)]};
 function board(u,v,baseH,width,thick,len,height,cap=false,offset=0){
  const rail=len>1,half=thick/2,L=rail?len/2:width/2;
+ // A rail spans the whole lot; drawn as one quad, its long diagonal triangles cover huge screen boxes that are mostly empty.
+ // Draw it post to post instead (the texture is mapped in world space, so the pieces line up).
+ if(rail&&len>1.8){const n=Math.ceil(len/1.76),seg=len/n;for(let i=0;i<n;i++)railPiece(u,v,v-L+i*seg,v-L+(i+1)*seg,baseH,thick,height,i===0,i===n-1);return}
  const side=rail?[[v-L,baseH],[v+L,baseH],[v+L,baseH+height],[v-L,baseH+height]]:[[v-L,baseH],[v+L,baseH],[v+L,baseH+height-.073],[v+L*.24,baseH+height],[v-L*.24,baseH+height],[v-L,baseH+height-.073]];
  for(let s of [-1,1]){
   let pts=side.map(([t,h])=>{
@@ -386,6 +390,21 @@ function board(u,v,baseH,width,thick,len,height,cap=false,offset=0){
  if(!rail)for(let z of [.22,.56]){
   let p=(x,y)=>point(u+half+.002,v+x,z+y,.92,0,0);
   tri(p(-.014,-.01),p(.013,-.01),p(0,.018),nail)
+ }
+}
+function railPiece(u,v,t0,t1,baseH,thick,height,first,last){
+ const half=thick/2,side=[[t0,baseH],[t1,baseH],[t1,baseH+height],[t0,baseH+height]];
+ for(let s of [-1,1]){
+  let pts=side.map(([t,h])=>point(u+s*half,t,h,shadeLight(s*ca,s*sa,0)*.90*(.70+.30*clamp(h*2.4))*(.97+.05*sin(11*v)),(h-baseH)*8.4,t*.85));
+  tri(pts[0],pts[1],pts[2],timber);tri(pts[0],pts[2],pts[3],timber);tri(pts[0],pts[1],pts[2],timber,1);tri(pts[0],pts[2],pts[3],timber,1)
+ }
+ for(let j=0;j<4;j++){
+  if((j===1&&!last)||(j===3&&!first))continue; // inner end caps are hidden inside the rail
+  let [q,h]=side[j],[r,g]=side[(j+1)%4],len=Math.hypot(r-q,g-h),ny=(g-h)/len,nh=(q-r)/len;
+  let shade=shadeLight(-sa*ny,ca*ny,nh)*(nh>.18?1.055:.83);
+  const p=(s,v,z)=>point(u+s*half,v,z,shade*(.78+.22*clamp(z*3)),s>0?.94:.06,.52+z*.9+v*.55);
+  let a=p(-1,q,h),b=p(1,q,h),c=p(1,r,g),d=p(-1,r,g);
+  tri(a,b,c,timber);tri(a,c,d,timber);tri(a,b,c,timber,1);tri(a,c,d,timber,1)
  }
 }
 function buildFence(){
@@ -450,12 +469,27 @@ function floorAt(x,y){
  const a=(x-mid)/S,b=(y-Y)/(S*tilt);
  return [a*ca+b*sa,-a*sa+b*ca]
 }
-function drawGrass(t){
- const a=players[0],b=players[1],du=ca/S,dv=-sa/S;
+// The ground is drawn in two layers. The still layer (lawn colour, the fence's shadow, which grass blades show) depends only on
+// the camera, so it is kept and reused while the camera holds still. The live layer redraws what changes every frame:
+// shading around the two players and under their shadows, the puddle shimmer and the swaying blades.
+let gc,gpw,still,pudN=0,pudIx,visN=0,visCap=0,visId,visZ,visH,visSl,visPh,visSh;
+const castBox=[null,[0,0,0,0],[0,0,0,0]];
+function groundPixel(i,x,y,t){
+ const fa=(x-mid)/S,fb=(y-Y)/(S*tilt),u=fa*ca+fb*sa,v=-fa*sa+fb*ca,o=i*4;
+ const sh=.55*shadow[i]+.1*(shadow[i+1]||0)+.1*(shadow[i-1]||0)+.125*(shadow[i+W]||0)+.125*(shadow[i-W]||0);
+ let q=gc[o+3];
+ const a=players[0],b=players[1],near=min((u-a.u)**2+(v-a.v)**2,(u-b.u)**2+(v-b.v)**2);
+ if(near<.37)q-=.48*Math.exp(-near*18);
+ q*=1-sh*.43;
+ const pw=gpw[i];if(pw>90)q*=.9+.1*sin((u*70+512)*1.9+(v*70+512)*.7+t*TAU*9)*(pw/255);
+ rgba[i]=col(gc[o]*q-sh*9,gc[o+1]*q,gc[o+2]*q+sh*12)
+}
+function stillGround(){
+ const du=ca/S,dv=-sa/S;pudN=0;
  for(let y=0;y<H;y++){
   let [u,v]=floorAt(0,y);
   for(let x=0,i=y*W;x<W;x++,i++,u+=du,v+=dv){
-   if(depth[i]!==-Infinity)continue;
+   if(depth[i]!==-Infinity){gpw[i]=0;continue}
    const X=u*70+512,Z=v*70+512,xx=floor(X),zz=floor(Z),f=X-xx,g=Z-zz;
    let l=xx&1023,r=(xx+1)&1023,k=(zz&1023)<<10,j=((zz+1)&1023)<<10;
    let c=tile[k+l],d=tile[k+r],e=tile[j+l],h=tile[j+r];
@@ -463,19 +497,18 @@ function drawGrass(t){
    let red=(c&255)*A+(d&255)*B+(e&255)*C+(h&255)*D;
    let green=(c>>8&255)*A+(d>>8&255)*B+(e>>8&255)*C+(h>>8&255)*D;
    let blue=(c>>16&255)*A+(d>>16&255)*B+(e>>16&255)*C+(h>>16&255)*D;
-   let sh=.55*shadow[i]+.1*(shadow[i+1]||0)+.1*(shadow[i-1]||0)+.125*(shadow[i+W]||0)+.125*(shadow[i-W]||0);
    let q=1,foot=0;
    if(abs(u)<.56){
     let gap=(v+.19)-1.76*Math.round((v+.19)/1.76);
     foot=Math.exp(-u*u*28);q-=.14*foot+.4*Math.exp(-u*u*44-gap*gap*48)
    }
-   let da=(u-a.u)**2+(v-a.v)**2,db=(u-b.u)**2+(v-b.v)**2;
-   let near=min(da,db);if(near<.37)q-=.48*Math.exp(-near*18);
-   q*=1-sh*.43;
-   const pw=pud[k+l];if(pw>90)q*=.9+.1*sin(X*1.9+Z*.7+t*TAU*9)*(pw/255);
-   rgba[i]=col((red+foot*9)*q-sh*9,(green-foot*14)*q,blue*q+sh*12)
+   const o=i*4;gc[o]=red+foot*9;gc[o+1]=green-foot*14;gc[o+2]=blue;gc[o+3]=q;gpw[i]=pud[k+l];if(gpw[i]>90)pudIx[pudN++]=i;
+   const sh=.55*shadow[i]+.1*(shadow[i+1]||0)+.1*(shadow[i-1]||0)+.125*(shadow[i+W]||0)+.125*(shadow[i-W]||0),qs=q*(1-sh*.43);
+   rgba[i]=col(gc[o]*qs-sh*9,gc[o+1]*qs,gc[o+2]*qs+sh*12)
   }
  }
+ // Which blades are on screen and not behind the fence, from this camera.
+ visN=0;
  const repeat=1024/70,rr=min(3,Math.ceil(Math.hypot(W,H/tilt)*.5/S/repeat));
  const h0=Math.round(centerU/repeat),v0=Math.round(centerV/repeat);
  for(let j=v0-rr;j<=v0+rr;j++)for(let i=h0-rr;i<=h0+rr;i++){
@@ -489,16 +522,34 @@ function drawGrass(t){
    const z=cz+u*sa+v*ca,y=Math.round(Y+S*tilt*z);
    if(y<0||y>=H)continue;
    const id=x+y*W;if(depth[id]!==-Infinity)continue;
-   let c=rgba[id],h=q[2]*S,slant=q[3]+.27*sin(q[5]+t*TAU*2);
-   for(let m=1;m<h;m++){
-    let p=id-m*W+Math.round(m*slant);
-    if(p>=0&&depth[p]<=z*lift+m*tilt/S)rgba[p]=shade(c,q[4]*(.88+.4*m/h))
-   }
+   if(visN===visCap){visCap=max(4096,visCap*2);const grow=(A,T)=>{const B=new T(visCap);if(A)B.set(A);return B};
+    visId=grow(visId,Int32Array);visZ=grow(visZ,Float32Array);visH=grow(visH,Float32Array);visSl=grow(visSl,Float32Array);visPh=grow(visPh,Float32Array);visSh=grow(visSh,Float32Array)}
+   visId[visN]=id;visZ[visN]=z*lift;visH[visN]=q[2]*S;visSl[visN]=q[3];visPh[visN]=q[5];visSh[visN]=q[4];visN++
+  }
+ }
+}
+function liveGround(t){
+ // Around each player (their contact shade and their cast shadow).
+ for(let n=0;n<2;n++){
+  const p=players[n],[px,py]=screen(p.u,p.v,0),R=.62*S,cb=castBox[n+1];
+  const x0=max(0,floor(min(px-R,cb[0])-1)),x1=min(W-1,Math.ceil(max(px+R,cb[2])+1));
+  const y0=max(0,floor(min(py-R*tilt,cb[1])-1)),y1=min(H-1,Math.ceil(max(py+R*tilt,cb[3])+1));
+  for(let y=y0;y<=y1;y++)for(let x=x0,i=y*W+x;x<=x1;x++,i++)if(depth[i]===-Infinity)groundPixel(i,x,y,t)
+ }
+ // Puddle shimmer.
+ for(let n=0;n<pudN;n++){const i=pudIx[n];if(depth[i]===-Infinity)groundPixel(i,i%W,(i/W)|0,t)}
+ const sway=t*TAU*2;
+ for(let n=0;n<visN;n++){
+  const id=visId[n];if(depth[id]!==-Infinity)continue;
+  const c=rgba[id],h=visH[n],slant=visSl[n]+.27*sin(visPh[n]+sway),zl=visZ[n],k=visSh[n];
+  for(let m=1;m<h;m++){
+   const p=id-m*W+Math.round(m*slant);
+   if(p>=0&&depth[p]<=zl+m*tilt/S)rgba[p]=shade(c,k*(.88+.4*m/h))
   }
  }
 }
 let lidTex=null;const LASH=new Set([1793,1863,1828,1830,242,362,287,278,347,311]);const WAVE=2.8,WJ=[[.17,1.49,.05,.47,1.49,.08],[.19,1.49,0,.47,1.49,.03]];
-let cineW=0,cineAz=null,actorsId,activeId=0,selected=0,hover=null,centerU=0,centerV=0,azimuth=1.055,zoom=.942,orbit=true,focus=1,clock=0;
+let cineW=0,holdW=0,hold=false,cineAz=null,actorsId,activeId=0,selected=0,hover=null,centerU=0,centerV=0,azimuth=1.055,zoom=.942,orbit=true,focus=1,clock=0;
 const players=[{id:1},{id:2}];
 function reset(){
  for(const p of players){
@@ -545,9 +596,14 @@ function advance(dt){
 
  // Joint moves get a two-shot: the orbit pauses, the camera eases round to a three-quarter view across the fence and pushes in.
  const cine=players.every(a=>!a.target)&&players.some(a=>a.act&&a.act.soc);
+ // While a sign's text is open the camera holds too, on the same kind of shot, without the push-in.
  cineW+=((cine?1:0)-cineW)*(1-Math.exp(-(cine?1.4:.9)*dt));
- if(cine){if(cineAz==null){let best=0,bd=9;for(const c of [.38,-.38,PI-.38,PI+.38]){const d=abs(angular(c-azimuth));if(d<bd){bd=d;best=c}}cineAz=best}azimuth+=angular(cineAz-azimuth)*(1-Math.exp(-1.8*dt))}else cineAz=null;
- if(orbit)azimuth=(azimuth+dt*TAU/104*(1-cineW))%TAU;
+ holdW+=((hold?1:0)-holdW)*(1-Math.exp(-(hold?1.6:.9)*dt));
+ if(cine||hold){if(cineAz==null){let best=0,bd=9;for(const c of [.38,-.38,PI-.38,PI+.38]){const d=abs(angular(c-azimuth));if(d<bd){bd=d;best=c}}cineAz=best}
+  const e=angular(cineAz-azimuth);azimuth=abs(e)<2e-5?cineAz:azimuth+e*(1-Math.exp(-1.8*dt))}else cineAz=null;
+ if(cineW>.9995)cineW=1;else if(cineW<5e-4)cineW=0;
+ if(holdW>.9995)holdW=1;else if(holdW<5e-4)holdW=0;
+ if(orbit)azimuth=(azimuth+dt*TAU/104*(1-max(cineW,holdW)))%TAU;
  for(const a of players){
   const b=players[2-a.id],girl=a.id===1;
   let face=Math.atan2(b.v-a.v,b.u-a.u)+(a.wave>0||social(a)?0:(girl?.34:-.31));
@@ -592,7 +648,7 @@ function camera(){
   let x=abs(u*ca-v*sa),z=abs(u*sa+v*ca);
   S=min(S,W*.465/(x+.42),H*.465/(z*tilt+1.04))
  }
- const blend=smooth(clamp((zoom-1.04)/1.16)),p=players[focus-1];
+ const blend=smooth(clamp((zoom-1.04)/1.16))*(1-holdW),p=players[focus-1];
  const U=centerU+(p.u-centerU)*blend,V=centerV+(p.v-centerV)*blend;
  const liftView=.887+.47*smooth(clamp((zoom-1.18)/1.27));
  S=zoom*(S+(baseScale-S)*blend)*(1+cineW*(max(zoom,1.45)/zoom-1));
@@ -762,13 +818,22 @@ function person(girl,t){
 function configure(width=576,height=384){
  W=width;H=height;tilt=sin(.316);lift=cos(.316);
  vig=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x/W-.5)*1.15,dy=(y/H-.47)*1.3;vig[y*W+x]=1-.2*smooth(clamp((dx*dx+dy*dy-.08)*2.6))}
- rgba=new Uint32Array(W*H);depth=new Float32Array(W*H);shadow=new Uint8Array(W*H);actorsId=new Uint8Array(W*H);camera()
+ rgba=new Uint32Array(W*H);depth=new Float32Array(W*H);shadow=new Uint8Array(W*H);actorsId=new Uint8Array(W*H);
+ gc=new Float32Array(W*H*4);gpw=new Uint8Array(W*H);pudIx=new Int32Array(W*H);still={key:null,rgba:new Uint32Array(W*H),depth:new Float32Array(W*H),shadow:new Uint8Array(W*H)};camera()
 }
 function frame(dt=0){
  if(dt>0)advance(dt);
- camera();depth.fill(-Infinity);shadow.fill(0);actorsId.fill(0);
- activeId=0;buildFence();person(true,clock/8);person(false,clock/8);
- drawGrass(clock/8);paintOrders();drawSplashes();
+ camera();
+ // Rebuild the fence and the still ground only when the camera has moved (by more than a hair).
+ const k=still.key;
+ if(!k||abs(angular(azimuth-k[0]))>1e-4||abs(S-k[1])>S*1e-4||abs(mid-k[2])>.05||abs(Y-k[3])>.05){
+  depth.fill(-Infinity);shadow.fill(0);activeId=0;buildFence();stillGround();
+  still.rgba.set(rgba);still.depth.set(depth);still.shadow.set(shadow);still.key=[azimuth,S,mid,Y]
+ }else{rgba.set(still.rgba);depth.set(still.depth);shadow.set(still.shadow)}
+ actorsId.fill(0);
+ for(const b of castBox)if(b){b[0]=b[1]=1e9;b[2]=b[3]=-1e9}
+ person(true,clock/8);person(false,clock/8);
+ liveGround(clock/8);paintOrders();drawSplashes();
  for(let y=0;y<H;y++)for(let x=0,i=y*W;x<W;x++,i++){
   // Late afternoon: warm the daylight palette slightly, light vignette.
   let p=rgba[i],v=dither[((y&3)<<2)+(x&3)]+4,g=vig[i];
@@ -792,8 +857,9 @@ return {configure,frame,replaceAtlas(atlas){T.atlas=atlas},click,hit,screen,floo
  toggleOrbit(){orbit=!orbit},
  cancel(){selected=0;hover=null;},
  get zoom(){return zoom},
+ hold(on){hold=!!on},
  adjust(turn,factor,x,y){
-  azimuth+=turn;
+  azimuth+=turn;if(cineAz!=null)cineAz+=turn;
   if(factor>1&&zoom<=1.04){
    if(selected)focus=selected;
    else if(x!=null){
@@ -1048,7 +1114,7 @@ window.__place=()=>{
 };
 // During the entrance the ground rings appear one by one with their signs.
 let marksShown=document.documentElement.classList.contains('intro')?0:SPOTS.length;
-function syncMarks(){world.marks.length=0;if(menuOn)SPOTS.forEach((s,i)=>{if(i<marksShown)world.marks.push([s[0],s[1],i===cur])})}
+function syncMarks(){world.marks.length=0;if(menuOn&&!bubble.classList.contains('on'))SPOTS.forEach((s,i)=>{if(i<marksShown)world.marks.push([s[0],s[1],i===cur])})}
 function paginate(i){
  const t=document.getElementById('C'+i).content.cloneNode(true),out=[];
  title=t.querySelector('h2').textContent;
@@ -1061,7 +1127,7 @@ function paginate(i){
 }
 const touch=matchMedia('(pointer: coarse)').matches,CLICK=touch?'tap':'click';
 const hintEl=document.getElementById('hint');let hintNow='';
-const tags=[document.getElementById('tag1'),document.getElementById('tag2')];let hoverWho=0,learned=0,hintMode='idle';
+const tags=[document.getElementById('tag1'),document.getElementById('tag2')];let hoverWho=0,learned=0,hintMode='idle',usedActions=false;
 // Mouse cue: on someone, left selects and right opens their moves; with someone selected, left walks them there or waves at the other.
 const cueEl=document.getElementById('cue'),cueL=document.querySelector('#cueL b'),cueR=document.querySelector('#cueR b');
 function cueAt(cx,cy,who){
@@ -1115,7 +1181,7 @@ const MOVE_VOICE={laugh:w=>chatter(w,6,140,350),joke:w=>chatter(w,16,190,300),jo
 function choose(k,soc){
  if(k==='social'){pieLevel='social';SFX.page();buildPie();return}
  if(k==='back'){pieLevel='solo';SFX.page();buildPie();return}
- const who=pieWho;SFX.pick();closePie();
+ const who=pieWho;SFX.pick();closePie();usedActions=true;
  if(soc){world.social(who,k);const [A,B]={bye:['bye','bye'],joke:['joke','jokeyes'],pdance:['pdance','pdanced'],chat:['chat','chatyes'],comp:['comp','comped'],flirt:['flirt','flirted'],rps:['rps','rpsb']}[k];
   const go=()=>{if(world.acting(who)===A&&!world.players[0].target&&!world.players[1].target){MOVE_VOICE[A]&&MOVE_VOICE[A](who);MOVE_VOICE[B]&&B!==A&&MOVE_VOICE[B](3-who);if(B===A&&MOVE_VOICE[A])MOVE_VOICE[A](3-who)}else if(world.acting(who))setTimeout(go,120)};go()}
  else{world.act(who,k);MOVE_VOICE[k]&&MOVE_VOICE[k](who)}
@@ -1127,7 +1193,8 @@ function setHint(){
  if(bubble.classList.contains("on"))t="";
    else if(pieWho)t='pick an action';
    else if(world.selected)t=`${CLICK} the grass to walk, or the other one to wave`;
- else t=learned>=2?'':`${CLICK} a sign or someone · ${touch?'hold':'right-click'} someone for actions`;
+ // The actions part stays until someone has actually picked an action; the rest goes once the visitor has found their way around.
+ else{const acts=`${touch?'hold':'right-click'} someone for actions`;t=usedActions?(learned>=2?'':`${CLICK} a sign or someone`):learned>=2?acts:`${CLICK} a sign or someone · ${acts}`}
  const mode=bubble.classList.contains("on")?'read':pieWho?'pie':world.selected?'sel':'idle';if(mode!==hintMode){if(hintMode==='idle')learned++;hintMode=mode}
  if(t!==hintNow){hintNow=t;hintEl.innerHTML=t}
 }
@@ -1176,9 +1243,9 @@ function openPlace(i){closePie();
 }
 function talk(i){
  SFX.arrive();
- pages=paginate(i);pg=0;bubble.classList.add('on');placesEl.classList.add('talk');showPage();bubble.focus({preventScroll:true})
+ pages=paginate(i);pg=0;bubble.classList.add('on');placesEl.classList.add('talk');world.hold(true);syncMarks();dirty=true;showPage();bubble.focus({preventScroll:true})
 }
-function hideBox(){clearInterval(typing);typing=null;setNet();bubble.classList.remove('on');placesEl.classList.remove('talk')}
+function hideBox(){clearInterval(typing);typing=null;setNet();bubble.classList.remove('on');placesEl.classList.remove('talk');world.hold(false)}
 function closeRead(){hideBox();pending=-1;cur=-1;pins.forEach(p=>p.setAttribute('aria-current',false));syncMarks();dirty=true}
 // The places are always out on the grass.
 menuOn=true;placesEl.classList.add('on');syncMarks();
@@ -1226,7 +1293,7 @@ function makeAudio(){
  return {ac,out,mus,layers,muff,duck}
 }
 // The meadow is on by default; browsers only allow it to start after the visitor's first click, tap or key.
-function applySound(){if(!audio)audio=makeAudio();audio.ac.resume();audio.out.gain.setTargetAtTime(soundOn?.03:0,audio.ac.currentTime,.4);audio.mus.gain.setTargetAtTime(soundOn?.058:0,audio.ac.currentTime,.8);soundBtn.setAttribute('aria-pressed',soundOn)}
+function applySound(){if(!audio)audio=makeAudio();audio.ac.resume();audio.out.gain.setTargetAtTime(soundOn?.022:0,audio.ac.currentTime,.4);audio.mus.gain.setTargetAtTime(soundOn?.058:0,audio.ac.currentTime,.8);soundBtn.setAttribute('aria-pressed',soundOn)}
 function firstTouch(e){if(window.__boot&&!window.__boot.done)return;if(e.target&&e.target.closest&&e.target.closest('#soundBtn'))return;removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()}
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 // Try right away too: browsers that allow autoplay start the meadow on load, the rest wait for the first click.
