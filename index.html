@@ -5,7 +5,8 @@
 <meta name="description" content="FROG_GIRL//FISH_BOY, a new musical.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Datatype:wght@400;500;600;700&family=Workbench:BLED,SCAN@0..100,-53..100&display=swap" rel="stylesheet">
-<title>FROG_GIRL//FISH_BOY</title><link rel="icon" href="data:,">
+<title>FROG_GIRL//FISH_BOY</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%2376c44e' d='M8 8 L13.6 4.2 A6.6 6.6 0 1 0 14.6 9.4 Z'/%3E%3Cpath fill='%2396e260' d='M8 8 L14.6 9.4 A6.6 6.6 0 0 1 4 13.2 Z'/%3E%3C/svg%3E">
+<meta property="og:type" content="website"><meta property="og:title" content="FROG_GIRL//FISH_BOY"><meta property="og:description" content="FROG_GIRL//FISH_BOY, a new musical."><meta property="og:url" content="https://frog.sebastian.blue/"><meta property="og:image" content="https://frog.sebastian.blue/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 html,body{margin:0;overflow:hidden;background:#1b2619;height:100%;width:100%}
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline:none}
@@ -88,7 +89,123 @@ body:has(.bubble.on) .tag{visibility:hidden}
 .pbtn:hover,.pbtn:focus-visible{background:var(--lime);color:#0a120d;outline:none}
 @media (max-width:600px){.status{max-width:none;right:16px;bottom:70px;left:16px}body:has(.bubble.on) .status{visibility:hidden}}
 
-</style></head><body><canvas tabindex="0" id="scene" aria-label="Across the Fence. Select a person, then click the grass to walk or click the other person to wave. Leave Frog Girl standing in a puddle and she dances. Scroll or pinch to zoom. Press T to load a texture atlas. Press A for automatic rotation, Space or Enter to read on, arrows to rotate or zoom, Escape to deselect and R to reset."></canvas>
+
+/* Power-on screen */
+.boot{position:fixed;inset:0;z-index:20;background:#000;display:grid;place-items:center;align-content:center;gap:clamp(10px,2vh,22px);cursor:pointer;transition:opacity .6s steps(6)}
+.boot canvas{width:min(78vw,96vh,640px);height:auto;aspect-ratio:4/3;image-rendering:pixelated;opacity:0}
+.boot.on canvas{opacity:1}
+.boot .bootTitle{display:grid;justify-items:center;gap:.4em;visibility:hidden;margin-top:calc(-1 * min(15vw,18vh,120px))}
+.boot.named .bootTitle{visibility:visible}
+.boot .bootTitle b{font:400 clamp(34px,6vw,72px)/.9 var(--dot);color:var(--lime);font-variation-settings:'SCAN' 10,'BLED' 0;word-spacing:-.22em}
+.boot .bootTitle i{font:400 clamp(14px,1.8vw,22px) var(--mono);font-style:normal;color:var(--dim);letter-spacing:.08em}
+.boot .bootGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:none;border:0;padding:12px 18px;color:var(--ink);font:500 clamp(15px,1.6vw,19px) var(--mono);letter-spacing:.12em;cursor:pointer}
+.boot .bootGo:focus-visible{outline:1px dashed var(--dim);outline-offset:4px}
+.boot.on .bootGo{display:none}
+.boot.out{opacity:0;pointer-events:none}
+
+
+/* Less clutter: no box behind the status line, quieter signs, name tags only on hover or selection */
+.status{background:none;border:0;box-shadow:none;padding:0;text-shadow:1px 0 0 #0a120d,-1px 0 0 #0a120d,0 1px 0 #0a120d,0 -1px 0 #0a120d,2px 2px 0 #0a120d}
+.status .net{color:#d6dccb}
+.place{font-size:clamp(12px,1.15vw,15px);padding-bottom:24px}.place span{padding:4px 11px}.place::after{height:24px}
+.tag{transition:opacity .15s}
+</style></head><body><div id="boot" class="boot" role="dialog" aria-label="Start">
+ <canvas id="bootPad" width="192" height="144" aria-hidden="true"></canvas>
+ <div class="bootTitle" aria-hidden="true"><b>FROG GIRL</b><i>a new musical</i></div>
+ <button id="bootGo" class="bootGo" type="button">press any button</button>
+</div>
+<script>
+/* Power-on screen: a low-poly lily pad assembles at 192 × 144 with snapped vertices and dithered shading,
+   lands with a water plip, and hands over to the yard. The press also unlocks audio for the page. */
+(()=>{
+ const el=document.getElementById('boot');
+ let seen=false;try{seen=sessionStorage.getItem('fgBooted')==='1'}catch(e){}
+ if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
+ const B=window.__boot={done:false,started:false};
+ const cv=document.getElementById('bootPad'),cx=cv.getContext('2d'),W=192,H=144,img=cx.createImageData(W,H),px=new Uint32Array(img.data.buffer);
+ const go=document.getElementById('bootGo');go.focus({preventScroll:true});
+ // Wedges of the pad: a disc with a notch cut out, like a real lily pad.
+ const N=13,notch=.62,wedges=[];
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let i=0;i<N;i++){
+  const a0=notch/2+i*(Math.PI*2-notch)/N,a1=notch/2+(i+1)*(Math.PI*2-notch)/N,r0=.96+.08*rnd(),r1=.96+.08*rnd();
+  wedges.push({p:[[0,.03,0],[Math.cos(a0)*r0,0,Math.sin(a0)*r0],[Math.cos(a1)*r1,0,Math.sin(a1)*r1]],
+   off:[(rnd()-.5)*5,(rnd()-.2)*3,(rnd()-.5)*5],rot:[(rnd()-.5)*7,(rnd()-.5)*7,(rnd()-.5)*7],tone:i%2})
+ }
+ const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+ const ease=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,3),clamp=t=>t<0?0:t>1?1:t;
+ function rot(v,[ax,ay,az]){let [x,y,z]=v,c,s;
+  c=Math.cos(ax);s=Math.sin(ax);[y,z]=[y*c-z*s,y*s+z*c];
+  c=Math.cos(ay);s=Math.sin(ay);[x,z]=[x*c+z*s,-x*s+z*c];
+  c=Math.cos(az);s=Math.sin(az);[x,y]=[x*c-y*s,x*s+y*c];return [x,y,z]}
+ function tri(a,b,c,rgb,shade){
+  const minx=Math.max(0,Math.min(a[0],b[0],c[0])|0),maxx=Math.min(W-1,Math.max(a[0],b[0],c[0])|0),miny=Math.max(0,Math.min(a[1],b[1],c[1])|0),maxy=Math.min(H-1,Math.max(a[1],b[1],c[1])|0);
+  const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(!d)return;
+  for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){
+   const l1=((b[1]-c[1])*(x+.5-c[0])+(c[0]-b[0])*(y+.5-c[1]))/d,l2=((c[1]-a[1])*(x+.5-c[0])+(a[0]-c[0])*(y+.5-c[1]))/d;
+   if(l1<0||l2<0||l1+l2>1)continue;
+   const k=shade*15+BAYER[(y&3)*4+(x&3)]/16,q=Math.floor(k)/15; // 16 dithered shade steps
+   px[y*W+x]=255<<24|Math.min(255,rgb[2]*q)<<16|Math.min(255,rgb[1]*q)<<8|Math.min(255,rgb[0]*q)}
+ }
+ function frame(t){
+  px.fill(0xff000000);
+  const g=ease(clamp((t-.3)/2.1)),yaw=2.6*(1-g)+.42,pitch=.62+.5*(1-g),cam=4.2;
+  const ring=t>2.35?clamp((t-2.35)/1.3):0;
+  if(ring>0&&ring<1){ // ripple: dithered ellipse rings on the water
+   for(const [r0,fade] of [[1.1+ring*1.4,1-ring],[1.05+ring*.8,(1-ring)*.7]]){
+    for(let k=0;k<160;k++){const a=k/160*Math.PI*2,v=rot([Math.cos(a)*r0,0,Math.sin(a)*r0],[pitch,0,0]),s=cam/(cam+v[2]);
+     const x=Math.round(W/2+v[0]*s*52),y=Math.round(H/2-8-v[1]*s*52);
+     if(x>=0&&x<W&&y>=0&&y<H&&BAYER[(y&3)*4+(x&3)]/16<fade*.9)px[y*W+x]=0xff000000|0x9a<<16|0xc8<<8|0x8a}
+   }
+  }
+  const tris=[];
+  wedges.forEach((w,i)=>{
+   const p=ease(clamp((t-.35-i*.07)/1.05));if(p<=0)return;
+   const cen=w.p.reduce((s,v)=>[s[0]+v[0]/3,s[1]+v[1]/3,s[2]+v[2]/3],[0,0,0]),rr=w.rot.map(r=>r*(1-p));
+   const pts=w.p.map(v=>{let q=rot([v[0]-cen[0],v[1]-cen[1],v[2]-cen[2]],rr);q=[q[0]+cen[0]+w.off[0]*(1-p),q[1]+cen[1]+w.off[1]*(1-p),q[2]+cen[2]+w.off[2]*(1-p)];
+    q=rot(rot(q,[0,yaw,0]),[pitch,0,0]);const s=cam/(cam+q[2]);return [Math.round(W/2+q[0]*s*52),Math.round(H/2-8-q[1]*s*52),q[2]]}); // snapped to whole pixels
+   const n=rot(rot(rot([0,1,0],rr),[0,yaw,0]),[pitch,0,0]),lit=clamp(.38+.62*Math.abs(n[1]*.7-n[2]*.5+n[0]*.2));
+   tris.push({pts,z:(pts[0][2]+pts[1][2]+pts[2][2])/3,rgb:w.tone?[150,226,96]:[118,196,78],lit:lit*(.35+.65*p)})
+  });
+  tris.sort((a,b)=>b.z-a.z).forEach(o=>tri(...o.pts,o.rgb,o.lit));
+  cx.putImageData(img,0,0)
+ }
+ frame(0);
+ let ac=null;
+ function sound(){
+  try{ac=window.__bootAC=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
+  const t0=ac.currentTime+.05,out=ac.createGain();out.gain.value=.55;out.connect(ac.destination);
+  const dl=ac.createDelay(),fb=ac.createGain(),lp=ac.createBiquadFilter();dl.delayTime.value=.23;fb.gain.value=.34;lp.type='lowpass';lp.frequency.value=2400;
+  out.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(ac.destination);
+  const env=(g,a,peak,hold,rel)=>{g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(peak,a+hold*.5);g.gain.setValueAtTime(peak,a+hold);g.gain.exponentialRampToValueAtTime(.0001,a+hold+rel)};
+  for(const f of [65.41,98]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g).connect(out);env(g,t0+.3,.16,2.6,1.6);o.start(t0+.3);o.stop(t0+5)}
+  const sweep=ac.createBiquadFilter();sweep.type='lowpass';sweep.frequency.setValueAtTime(380,t0+.4);sweep.frequency.exponentialRampToValueAtTime(3200,t0+2.4);sweep.connect(out);
+  [261.63,329.63,392,493.88,587.33].forEach((f,i)=>{for(const c of [-5,5]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.detune.value=c;o.connect(g).connect(sweep);env(g,t0+.45+i*.2,.032,2.3-i*.2,1.5);o.start(t0+.45+i*.2);o.stop(t0+5.2)}});
+  for(const [at,hi] of [[2.35,1500],[2.6,1900]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(hi,t0+at);o.frequency.exponentialRampToValueAtTime(hi*.3,t0+at+.09);o.connect(g).connect(out);
+   g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(at<2.5?.22:.1,t0+at+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+at+.28);o.start(t0+at);o.stop(t0+at+.3)}
+ }
+ let start=0,raf=0,leaving=false;
+ function finish(){
+  if(B.done)return;B.done=true;leaving=true;cancelAnimationFrame(raf);
+  try{sessionStorage.setItem('fgBooted','1')}catch(e){}
+  el.classList.add('out');dispatchEvent(new Event('bootdone'));setTimeout(()=>el.remove(),700)
+ }
+ function loop(now){
+  const t=(now-start)/1000;frame(Math.min(t,3.4));
+  if(t>2.7)el.classList.add('named');
+  if(t>4.4&&window.__sceneReady){finish();return}
+  raf=requestAnimationFrame(loop)
+ }
+ function press(e){
+  if(e&&e.type==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||e.key==='Tab'))return;
+  if(e){e.preventDefault();e.stopPropagation()}
+  if(B.started){if(window.__sceneReady)finish();return} // a second press skips ahead
+  B.started=true;el.classList.add('on');sound();start=performance.now();raf=requestAnimationFrame(loop)
+ }
+ el.addEventListener('pointerdown',press);addEventListener('keydown',e=>{if(!B.done)press(e)},true);
+})();
+</script>
+<canvas tabindex="0" id="scene" aria-label="Across the Fence. Select a person, then click the grass to walk or click the other person to wave. Leave Frog Girl standing in a puddle and she dances. Scroll or pinch to zoom. Press T to load a texture atlas. Press A for automatic rotation, Space or Enter to read on, arrows to rotate or zoom, Escape to deselect and R to reset."></canvas>
 <div class="hud">
  <header class="title"><h1 aria-label="Frog Girl"><span aria-hidden="true">FR<span class="k+">O</span>G G<span class="k-">I</span>R<span class="k+">L</span></span></h1><p>a new musical</p></header>
  <div class="pie" id="pie" role="menu" aria-label="Moves"></div>
@@ -714,10 +831,10 @@ canvas.addEventListener('dragover',e=>e.preventDefault());
 canvas.addEventListener('drop',e=>{e.preventDefault();useAtlas(e.dataTransfer.files[0])});
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'){moveFinger(e);return}
- let [x,y]=pointer=position(e);cursor(x,y);
+ let [x,y]=pointer=position(e);cursor(x,y);hoverWho=world.hit(x,y)||0;
  if(world.selected){world.hover(x,y);dirty=true}
 });
-canvas.addEventListener('pointerleave',()=>{pointer=null;world.hover(null);dirty=true});
+canvas.addEventListener('pointerleave',()=>{pointer=null;hoverWho=0;world.hover(null);dirty=true});
 // Right-click someone (or hold a finger on them) for their moves.
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();const [x,y]=position(e),id=world.hit(x,y);if(id){world.cancel();openPie(id);SFX.select()}else closePie()});
 let holdT=0,holdAt=null;
@@ -757,7 +874,7 @@ function tick(now){
 document.addEventListener('visibilitychange',()=>last=0);
 let resizing;
 window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(resize,90)});
-resize();requestAnimationFrame(tick)
+resize();requestAnimationFrame(tick);window.__sceneReady=true
 
 // ----- hero chrome: menu, orbit toggle, evening sounds -----
 const orbitBtn=document.getElementById('orbitBtn'),soundBtn=document.getElementById('soundBtn');
@@ -765,7 +882,7 @@ const orbitBtn=document.getElementById('orbitBtn'),soundBtn=document.getElementB
 let AC=null,uiOut=null;
 const bufs={};
 function loadBuf(key,uri){return bufs[key]||(bufs[key]=fetch(uri).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).catch(()=>null))}
-function getAC(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();uiOut=AC.createGain();uiOut.gain.value=.2;uiOut.connect(AC.destination);loadBuf('steps',STEPS_MP3).then(b=>stepBuf=b);loadBuf('mud',MUD_MP3).then(b=>{if(b)mudGrains=findGrains(b)});loadBuf('splash',SPLASH_MP3).then(b=>splashBuf=b);loadBuf('voice',VOICE_MP3).then(b=>{if(b)voiceGrains=findGrains(b)});loadBuf('voice2',VOICE2_MP3).then(b=>{if(b)voiceGrains2=findGrains(b)})}AC.resume();return AC}
+function getAC(){if(!AC){AC=window.__bootAC||new (window.AudioContext||window.webkitAudioContext)();uiOut=AC.createGain();uiOut.gain.value=.2;uiOut.connect(AC.destination);loadBuf('steps',STEPS_MP3).then(b=>stepBuf=b);loadBuf('mud',MUD_MP3).then(b=>{if(b)mudGrains=findGrains(b)});loadBuf('splash',SPLASH_MP3).then(b=>splashBuf=b);loadBuf('voice',VOICE_MP3).then(b=>{if(b)voiceGrains=findGrains(b)});loadBuf('voice2',VOICE2_MP3).then(b=>{if(b)voiceGrains2=findGrains(b)})}AC.resume();return AC}
 // Footsteps: one recorded step plays each time a foot lands in the walk cycle.
 // The walk clip plants the left foot at 43% of a cycle and the right at 94%.
 const PLANTS=[.43,.94],HITS=[.09,.75,1.39,1.92,2.53,3.17,4.07,4.79,5.5,6.32,7,8.9,9.83,11.45,13.32,15.98,18.54,20.45,21.17,21.77,22.29,23.12,23.84,24.69,25.51,26.35,27.32,28.3];
@@ -894,9 +1011,9 @@ function paginate(i){
 }
 const touch=matchMedia('(pointer: coarse)').matches,CLICK=touch?'tap':'click';
 const hintEl=document.getElementById('hint');let hintNow='';
-const tags=[document.getElementById('tag1'),document.getElementById('tag2')];
+const tags=[document.getElementById('tag1'),document.getElementById('tag2')];let hoverWho=0,learned=0,hintMode='idle';
 function placeTags(){const r=canvas.getBoundingClientRect(),kx=r.width/canvas.width,ky=r.height/canvas.height;
- world.players.forEach((a,i)=>{const [x,y]=world.screen(a.u,a.v,i?1.93:1.62);tags[i].style.transform=`translate(${r.left+x*kx}px,${r.top+y*ky}px) translate(-50%,-100%)`;tags[i].style.opacity=pieWho===i+1?0:1})}
+ world.players.forEach((a,i)=>{const [x,y]=world.screen(a.u,a.v,i?1.93:1.62);tags[i].style.transform=`translate(${r.left+x*kx}px,${r.top+y*ky}px) translate(-50%,-100%)`;tags[i].style.opacity=pieWho!==i+1&&(hoverWho===i+1||world.selected===i+1)?1:0})}
 // ---- Pie menu of moves
 const pieEl=document.getElementById('pie');let pieWho=0,pieLevel='solo';
 const NAMES_SHORT={1:'Frog Girl',2:'Fish Boy'};
@@ -949,7 +1066,8 @@ function setHint(){
  if(bubble.classList.contains("on"))t="";
    else if(pieWho)t='pick a move';
    else if(world.selected)t=`${CLICK} the grass to walk, or the other one to wave`;
- else t=`${CLICK} a sign, ${CLICK} someone then the grass, or ${touch?'hold':'right-click'} someone for moves`;
+ else t=learned>=2?'':`${CLICK} a sign or someone · ${touch?'hold':'right-click'} someone for moves`;
+ const mode=bubble.classList.contains("on")?'read':pieWho?'pie':world.selected?'sel':'idle';if(mode!==hintMode){if(hintMode==='idle')learned++;hintMode=mode}
  if(t!==hintNow){hintNow=t;hintEl.innerHTML=t}
 }
 const NAMES=['','Frog Girl','Fish Boy'],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let typing=null;
@@ -1045,10 +1163,12 @@ function makeAudio(){
 }
 // The meadow is on by default; browsers only allow it to start after the visitor's first click, tap or key.
 function applySound(){if(!audio)audio=makeAudio();audio.ac.resume();audio.out.gain.setTargetAtTime(soundOn?.08:0,audio.ac.currentTime,.4);audio.mus.gain.setTargetAtTime(soundOn?.045:0,audio.ac.currentTime,.8);soundBtn.setAttribute('aria-pressed',soundOn)}
-function firstTouch(e){if(e.target&&e.target.closest&&e.target.closest('#soundBtn'))return;removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()}
+function firstTouch(e){if(window.__boot&&!window.__boot.done)return;if(e.target&&e.target.closest&&e.target.closest('#soundBtn'))return;removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()}
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 // Try right away too: browsers that allow autoplay start the meadow on load, the rest wait for the first click.
-try{applySound()}catch(e){}
+// With the power-on screen up, sound waits for its press and starts as the yard appears.
+if(window.__boot&&!window.__boot.done)addEventListener('bootdone',()=>{removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()},{once:true});
+else try{applySound()}catch(e){}
 soundBtn.addEventListener('click',()=>{SFX.toggle();removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);
  soundOn=audio?!soundOn:true;applySound();canvas.focus()
 });
