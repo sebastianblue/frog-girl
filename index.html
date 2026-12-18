@@ -91,19 +91,44 @@ body:has(.bubble.on) .tag{visibility:hidden}
 
 
 /* Power-on screen */
-.boot{position:fixed;inset:0;z-index:20;background:#000;display:grid;place-items:center;align-content:center;gap:clamp(10px,2vh,22px);cursor:pointer;transition:opacity .6s steps(6)}
-.boot canvas{width:min(78vw,96vh,640px);height:auto;aspect-ratio:4/3;image-rendering:pixelated;opacity:0}
-.boot.on canvas{opacity:1}
+.boot{position:fixed;inset:0;z-index:20;background:#000;display:grid;place-items:center;align-content:center;gap:clamp(10px,2vh,22px);cursor:pointer}
+.boot canvas#bootPad{width:min(78vw,96vh,640px);height:auto;aspect-ratio:4/3;image-rendering:pixelated;opacity:0}
+.boot.on canvas#bootPad{opacity:1}
+.boot #bootDis{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;display:none;pointer-events:none}
+.boot.leaving{background:none;pointer-events:none}
+.boot.leaving #bootDis{display:block}
+.boot.leaving > :not(#bootDis){visibility:hidden}
 .boot .bootTitle{display:grid;justify-items:center;gap:.4em;visibility:hidden;margin-top:calc(-1 * min(15vw,18vh,120px))}
 .boot.named .bootTitle{visibility:visible}
-.boot .bootTitle b{font:400 clamp(34px,6vw,72px)/.9 var(--dot);color:var(--lime);font-variation-settings:'SCAN' 10,'BLED' 0;word-spacing:-.22em}
+.boot .bootTitle b{font:400 clamp(34px,6vw,72px)/.9 var(--dot);color:var(--lime);font-variation-settings:'SCAN' 10,'BLED' 0;word-spacing:-.22em;text-shadow:3px 3px 0 #0a120d}
+.boot.named .bootTitle b{animation:bootStamp .32s steps(4) both}
 .boot .bootTitle i{font:400 clamp(14px,1.8vw,22px) var(--mono);font-style:normal;color:var(--dim);letter-spacing:.08em}
+.boot.named .bootTitle i{animation:bootLate .6s steps(3) .45s both}
+@keyframes bootStamp{from{transform:scale(2.2);opacity:0}60%{transform:scale(.94);opacity:1}to{transform:scale(1)}}
+@keyframes bootLate{from{opacity:0}to{opacity:1}}
 .boot .bootGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:none;border:0;padding:12px 18px;color:var(--ink);font:500 clamp(15px,1.6vw,19px) var(--mono);letter-spacing:.12em;cursor:pointer}
 .boot .bootGo:focus-visible{outline:1px dashed var(--dim);outline-offset:4px}
 .boot.on .bootGo{display:none}
-.boot.out{opacity:0;pointer-events:none}
 
-
+/* First appearance: the HUD comes in after the power-on screen, in steps like a game menu */
+.intro .title h1,.intro .title p,.intro .status,.intro .tools button,.intro .place{opacity:0}
+.intro-go .title h1{animation:uiDrop .36s steps(4) .35s both}
+.intro-go .title p{animation:uiFade .4s steps(3) .65s both}
+.intro-go .place{animation:uiPop .6s steps(6) calc(1s + var(--i,0) * .2s) both}
+.intro-go .status{animation:uiRise .6s steps(5) 2.3s both}
+.intro-go .tools button{animation:uiPop .6s steps(6) 2.4s both}.intro-go .tools button+button{animation-delay:2.6s}
+.place:nth-child(1){--i:0}.place:nth-child(2){--i:1}.place:nth-child(3){--i:2}.place:nth-child(4){--i:3}.place:nth-child(5){--i:4}.place:nth-child(6){--i:5}
+@keyframes uiDrop{from{opacity:0;translate:0 -28px}to{opacity:1;translate:0 0}}
+@keyframes uiFade{from{opacity:0}to{opacity:1}}
+@keyframes uiRise{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+@keyframes uiPop{from{opacity:0;scale:.4}70%{opacity:1;scale:1.08}to{opacity:1;scale:1}}
+/* Mouse cue next to the pointer: which button does what here */
+.cue{position:fixed;left:0;top:0;z-index:5;pointer-events:none;display:none;gap:8px;font:600 15px var(--mono);color:#eef3df;white-space:nowrap}
+.cue.on{display:flex}
+.cue span{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 6px;border-radius:999px;border:1px solid #050a07;
+ background:linear-gradient(#3a5233,#22361f 46%,#14231a 54%,#1b2d1b);box-shadow:inset 0 1px 0 rgba(200,240,160,.35),0 1px 0 rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.3)}
+.cue svg{width:18px;height:26px;flex:none}
+.cue .hi{fill:var(--lime)}.cue .lo{fill:#7d8678}
 /* Less clutter: no box behind the status line, quieter signs, name tags only on hover or selection */
 .status{background:none;border:0;box-shadow:none;padding:0;text-shadow:1px 0 0 #0a120d,-1px 0 0 #0a120d,0 1px 0 #0a120d,0 -1px 0 #0a120d,2px 2px 0 #0a120d}
 .status .net{color:#d6dccb}
@@ -113,27 +138,31 @@ body:has(.bubble.on) .tag{visibility:hidden}
  <canvas id="bootPad" width="192" height="144" aria-hidden="true"></canvas>
  <div class="bootTitle" aria-hidden="true"><b>FROG GIRL</b><i>a new musical</i></div>
  <button id="bootGo" class="bootGo" type="button">press any button</button>
+ <canvas id="bootDis" aria-hidden="true"></canvas>
 </div>
 <script>
-/* Power-on screen: a low-poly lily pad assembles at 192 × 144 with snapped vertices and dithered shading,
-   lands with a water plip, and hands over to the yard. The press also unlocks audio for the page. */
+/* Power-on screen. Dark rumble, the lily pad's wedges swarm in from far off and slam together,
+   the title stamps in, then a dithered dissolve hands over to the yard. The press also unlocks audio. */
 (()=>{
  const el=document.getElementById('boot');
  let seen=false;try{seen=sessionStorage.getItem('fgBooted')==='1'}catch(e){}
- if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
+ const root=document.documentElement;
+ if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();if(seen)root.classList.add('intro-go');return}
+ root.classList.add('intro');addEventListener('bootdone',()=>{root.classList.remove('intro');root.classList.add('intro-go')},{once:true});
  const B=window.__boot={done:false,started:false};
  const cv=document.getElementById('bootPad'),cx=cv.getContext('2d'),W=192,H=144,img=cx.createImageData(W,H),px=new Uint32Array(img.data.buffer);
  const go=document.getElementById('bootGo');go.focus({preventScroll:true});
- // Wedges of the pad: a disc with a notch cut out, like a real lily pad.
+ const LAND=1.9,STAMP=2.55,LEAVE=4.6,DIS=1.0; // seconds after the press
  const N=13,notch=.62,wedges=[];
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(let i=0;i<N;i++){
-  const a0=notch/2+i*(Math.PI*2-notch)/N,a1=notch/2+(i+1)*(Math.PI*2-notch)/N,r0=.96+.08*rnd(),r1=.96+.08*rnd();
+  const a0=notch/2+i*(Math.PI*2-notch)/N,a1=notch/2+(i+1)*(Math.PI*2-notch)/N,r0=.96+.08*rnd(),r1=.96+.08*rnd(),a=(a0+a1)/2;
   wedges.push({p:[[0,.03,0],[Math.cos(a0)*r0,0,Math.sin(a0)*r0],[Math.cos(a1)*r1,0,Math.sin(a1)*r1]],
-   off:[(rnd()-.5)*5,(rnd()-.2)*3,(rnd()-.5)*5],rot:[(rnd()-.5)*7,(rnd()-.5)*7,(rnd()-.5)*7],tone:i%2})
+   off:[Math.cos(a)*(5+4*rnd()),(rnd()-.3)*6,Math.sin(a)*(5+4*rnd())],rot:[(rnd()-.5)*14,(rnd()-.5)*14,(rnd()-.5)*14],tone:i%2,
+   start:.35+((i*5)%N)*.06})
  }
  const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
- const ease=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,3),clamp=t=>t<0?0:t>1?1:t;
+ const clamp=t=>t<0?0:t>1?1:t,ease=t=>1-Math.pow(1-clamp(t),3);
  function rot(v,[ax,ay,az]){let [x,y,z]=v,c,s;
   c=Math.cos(ax);s=Math.sin(ax);[y,z]=[y*c-z*s,y*s+z*c];
   c=Math.cos(ay);s=Math.sin(ay);[x,z]=[x*c+z*s,-x*s+z*c];
@@ -144,62 +173,94 @@ body:has(.bubble.on) .tag{visibility:hidden}
   for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){
    const l1=((b[1]-c[1])*(x+.5-c[0])+(c[0]-b[0])*(y+.5-c[1]))/d,l2=((c[1]-a[1])*(x+.5-c[0])+(a[0]-c[0])*(y+.5-c[1]))/d;
    if(l1<0||l2<0||l1+l2>1)continue;
-   const k=shade*15+BAYER[(y&3)*4+(x&3)]/16,q=Math.floor(k)/15; // 16 dithered shade steps
+   const q=Math.floor(Math.min(1,shade)*15+BAYER[(y&3)*4+(x&3)]/16)/15;
    px[y*W+x]=255<<24|Math.min(255,rgb[2]*q)<<16|Math.min(255,rgb[1]*q)<<8|Math.min(255,rgb[0]*q)}
  }
  function frame(t){
-  px.fill(0xff000000);
-  const g=ease(clamp((t-.3)/2.1)),yaw=2.6*(1-g)+.42,pitch=.62+.5*(1-g),cam=4.2;
-  const ring=t>2.35?clamp((t-2.35)/1.3):0;
-  if(ring>0&&ring<1){ // ripple: dithered ellipse rings on the water
-   for(const [r0,fade] of [[1.1+ring*1.4,1-ring],[1.05+ring*.8,(1-ring)*.7]]){
-    for(let k=0;k<160;k++){const a=k/160*Math.PI*2,v=rot([Math.cos(a)*r0,0,Math.sin(a)*r0],[pitch,0,0]),s=cam/(cam+v[2]);
-     const x=Math.round(W/2+v[0]*s*52),y=Math.round(H/2-8-v[1]*s*52);
-     if(x>=0&&x<W&&y>=0&&y<H&&BAYER[(y&3)*4+(x&3)]/16<fade*.9)px[y*W+x]=0xff000000|0x9a<<16|0xc8<<8|0x8a}
-   }
+  const flash=t>=LAND&&t<LAND+.09;
+  px.fill(flash?0xffd8f5c8:0xff000000);
+  if(flash){cx.putImageData(img,0,0);return}
+  const g=ease(t/LAND),yaw=6.2*(1-g)+.42,pitch=.62+.7*(1-g),cam=4.2,scale=52*(.35+.65*g);
+  const k=t-LAND,shake=k>0&&k<.45?(1-k/.45)*5:0,sx=Math.round((rnd()-.5)*shake),sy=Math.round((rnd()-.5)*shake);
+  const P=v=>{const q=rot(v,[pitch,0,0]),s=cam/(cam+q[2]);return [Math.round(W/2+sx+q[0]*s*scale),Math.round(H/2-8+sy-q[1]*s*scale),q[2]]};
+  if(k>0){ // ripples on the water after the slam
+   for(let r=0;r<3;r++){const kk=clamp((k-r*.22)/1.6);if(kk<=0||kk>=1)continue;const r0=1.08+kk*(1.6+r*.5),fade=(1-kk)*(1-r*.25);
+    for(let j=0;j<220;j++){const a=j/220*Math.PI*2,[x,y]=P([Math.cos(a)*r0,0,Math.sin(a)*r0]);
+     if(x>=0&&x<W&&y>=0&&y<H&&BAYER[(y&3)*4+(x&3)]/16<fade*.95)px[y*W+x]=0xff000000|0x9a<<16|0xc8<<8|0x8a}}
   }
   const tris=[];
-  wedges.forEach((w,i)=>{
-   const p=ease(clamp((t-.35-i*.07)/1.05));if(p<=0)return;
+  wedges.forEach(w=>{
+   const x=clamp((t-w.start)/(LAND-w.start));if(x<=0)return;
+   const p=1-Math.pow(1-x,2.4); // accelerating into the slam
    const cen=w.p.reduce((s,v)=>[s[0]+v[0]/3,s[1]+v[1]/3,s[2]+v[2]/3],[0,0,0]),rr=w.rot.map(r=>r*(1-p));
-   const pts=w.p.map(v=>{let q=rot([v[0]-cen[0],v[1]-cen[1],v[2]-cen[2]],rr);q=[q[0]+cen[0]+w.off[0]*(1-p),q[1]+cen[1]+w.off[1]*(1-p),q[2]+cen[2]+w.off[2]*(1-p)];
-    q=rot(rot(q,[0,yaw,0]),[pitch,0,0]);const s=cam/(cam+q[2]);return [Math.round(W/2+q[0]*s*52),Math.round(H/2-8-q[1]*s*52),q[2]]}); // snapped to whole pixels
+   const pts=w.p.map(v=>{let q=rot([v[0]-cen[0],v[1]-cen[1],v[2]-cen[2]],rr);q=[q[0]+cen[0]+w.off[0]*(1-p),q[1]+cen[1]+w.off[1]*(1-p),q[2]+cen[2]+w.off[2]*(1-p)];return P(rot(q,[0,yaw,0]))});
    const n=rot(rot(rot([0,1,0],rr),[0,yaw,0]),[pitch,0,0]),lit=clamp(.38+.62*Math.abs(n[1]*.7-n[2]*.5+n[0]*.2));
-   tris.push({pts,z:(pts[0][2]+pts[1][2]+pts[2][2])/3,rgb:w.tone?[150,226,96]:[118,196,78],lit:lit*(.35+.65*p)})
+   const glow=k>0&&k<.5?1+.6*(1-k/.5):1;
+   tris.push({pts,z:(pts[0][2]+pts[1][2]+pts[2][2])/3,rgb:w.tone?[150,226,96]:[118,196,78],lit:lit*(.3+.7*p)*glow})
   });
   tris.sort((a,b)=>b.z-a.z).forEach(o=>tri(...o.pts,o.rgb,o.lit));
   cx.putImageData(img,0,0)
  }
  frame(0);
- let ac=null;
+ // Dithered dissolve over the whole screen, in big chunky pixels.
+ const dv=document.getElementById('bootDis'),dx=dv.getContext('2d');let dimg,dpx;
+ function sizeDis(){dv.width=Math.ceil(innerWidth/6);dv.height=Math.ceil(innerHeight/6);dimg=dx.createImageData(dv.width,dv.height);dpx=new Uint32Array(dimg.data.buffer)}
+ function dissolve(u){ // u: 0 all black → 1 all clear; clears from the middle outward
+  const w=dv.width,h=dv.height;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const r=Math.hypot((x-w/2)/w,(y-h/2)/h)*1.3,th=(BAYER[(y&3)*4+(x&3)]+.5)/16;
+   dpx[y*w+x]=u*1.6-r>th?0:0xff000000}
+  dx.putImageData(dimg,0,0)
+ }
+ let ac=null,master=null;
  function sound(){
   try{ac=window.__bootAC=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
-  const t0=ac.currentTime+.05,out=ac.createGain();out.gain.value=.55;out.connect(ac.destination);
-  const dl=ac.createDelay(),fb=ac.createGain(),lp=ac.createBiquadFilter();dl.delayTime.value=.23;fb.gain.value=.34;lp.type='lowpass';lp.frequency.value=2400;
-  out.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(ac.destination);
-  const env=(g,a,peak,hold,rel)=>{g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(peak,a+hold*.5);g.gain.setValueAtTime(peak,a+hold);g.gain.exponentialRampToValueAtTime(.0001,a+hold+rel)};
-  for(const f of [65.41,98]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g).connect(out);env(g,t0+.3,.16,2.6,1.6);o.start(t0+.3);o.stop(t0+5)}
-  const sweep=ac.createBiquadFilter();sweep.type='lowpass';sweep.frequency.setValueAtTime(380,t0+.4);sweep.frequency.exponentialRampToValueAtTime(3200,t0+2.4);sweep.connect(out);
-  [261.63,329.63,392,493.88,587.33].forEach((f,i)=>{for(const c of [-5,5]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.detune.value=c;o.connect(g).connect(sweep);env(g,t0+.45+i*.2,.032,2.3-i*.2,1.5);o.start(t0+.45+i*.2);o.stop(t0+5.2)}});
-  for(const [at,hi] of [[2.35,1500],[2.6,1900]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(hi,t0+at);o.frequency.exponentialRampToValueAtTime(hi*.3,t0+at+.09);o.connect(g).connect(out);
-   g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(at<2.5?.22:.1,t0+at+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+at+.28);o.start(t0+at);o.stop(t0+at+.3)}
+  master=ac.createGain();master.connect(ac.destination);
+  const t0=ac.currentTime+.05,out=ac.createGain();out.gain.value=.6;out.connect(master);
+  const dl=ac.createDelay(),fb=ac.createGain(),lp=ac.createBiquadFilter(),wet=ac.createGain();dl.delayTime.value=.27;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.7;
+  out.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(master);
+  const noise=(dur)=>{const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;return s};
+  const L=t0+LAND,S=t0+STAMP,X=t0+LEAVE;
+  // rumble that builds in the dark
+  {const n=noise(LAND+.3),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.setValueAtTime(90,t0);f.frequency.exponentialRampToValueAtTime(260,L);n.connect(f).connect(g).connect(out);
+   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.5,L-.05);g.gain.linearRampToValueAtTime(0,L+.02);n.start(t0);n.stop(L+.1)}
+  {const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(36,t0);o.frequency.linearRampToValueAtTime(48,L);o.connect(g).connect(out);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.35,L-.05);g.gain.linearRampToValueAtTime(0,L+.02);o.start(t0);o.stop(L+.1)}
+  // rising swoosh into the slam
+  {const n=noise(1.4),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(400,L-1.3);f.frequency.exponentialRampToValueAtTime(5000,L);n.connect(f).connect(g).connect(out);
+   g.gain.setValueAtTime(0,L-1.3);g.gain.exponentialRampToValueAtTime(.18,L-.02);g.gain.linearRampToValueAtTime(0,L+.01);n.start(L-1.3);n.stop(L+.05)}
+  const hit=(at,f0,f1,amp)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+.45);o.connect(g).connect(out);
+   g.gain.setValueAtTime(amp,at);g.gain.exponentialRampToValueAtTime(.0001,at+1.1);o.start(at);o.stop(at+1.2);
+   const n=noise(.3),hf=ac.createBiquadFilter(),ng=ac.createGain();hf.type='highpass';hf.frequency.value=1800;n.connect(hf).connect(ng).connect(out);ng.gain.setValueAtTime(amp*.35,at);ng.gain.exponentialRampToValueAtTime(.0001,at+.25);n.start(at)};
+  const chord=(at,notes,dur,amp,type)=>notes.forEach(f=>{for(const c of [-7,7]){const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type=type;o.frequency.value=f;o.detune.value=c;fl.type='lowpass';
+   fl.frequency.setValueAtTime(5000,at);fl.frequency.exponentialRampToValueAtTime(700,at+dur);o.connect(fl).connect(g).connect(out);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(amp,at+.01);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.start(at);o.stop(at+dur+.05)}});
+  // the slam: low boom, splash plip, bright stab
+  hit(L,140,38,.9);
+  chord(L,[130.81,196,261.63,329.63,392,493.88],2.4,.03,'sawtooth');
+  for(const [at,hi,a] of [[L+.04,1600,.22],[L+.24,2000,.1]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(hi,at);o.frequency.exponentialRampToValueAtTime(hi*.3,at+.09);o.connect(g).connect(out);
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(a,at+.005);g.gain.exponentialRampToValueAtTime(.0001,at+.28);o.start(at);o.stop(at+.3)}
+  // the title stamp: a second, lower hit and an open chord that holds
+  hit(S,110,46,.65);
+  chord(S,[98,146.83,196,293.66,440],2.3,.034,'triangle');
+  // the hand-off: a falling whoosh as the screen dissolves
+  {const n=noise(DIS+.4),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(3500,X);f.frequency.exponentialRampToValueAtTime(300,X+DIS);n.connect(f).connect(g).connect(out);
+   g.gain.setValueAtTime(0,X);g.gain.linearRampToValueAtTime(.16,X+.12);g.gain.exponentialRampToValueAtTime(.0001,X+DIS+.2);n.start(X);n.stop(X+DIS+.3)}
  }
- let start=0,raf=0,leaving=false;
- function finish(){
-  if(B.done)return;B.done=true;leaving=true;cancelAnimationFrame(raf);
+ let start=0,raf=0,leaving=0;
+ function handOff(){
+  if(leaving)return;leaving=performance.now();sizeDis();el.classList.add('leaving');
   try{sessionStorage.setItem('fgBooted','1')}catch(e){}
-  el.classList.add('out');dispatchEvent(new Event('bootdone'));setTimeout(()=>el.remove(),700)
+  B.done=true;dispatchEvent(new Event('bootdone'))
  }
  function loop(now){
-  const t=(now-start)/1000;frame(Math.min(t,3.4));
-  if(t>2.7)el.classList.add('named');
-  if(t>4.4&&window.__sceneReady){finish();return}
+  if(leaving){const u=(now-leaving)/1000/DIS;dissolve(u);if(u>=1.05){el.remove();return}raf=requestAnimationFrame(loop);return}
+  const t=(now-start)/1000;frame(Math.min(t,LAND+2.2));
+  if(t>STAMP)el.classList.add('named');
+  if(t>LEAVE&&window.__sceneReady)handOff();
   raf=requestAnimationFrame(loop)
  }
  function press(e){
   if(e&&e.type==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||e.key==='Tab'))return;
   if(e){e.preventDefault();e.stopPropagation()}
-  if(B.started){if(window.__sceneReady)finish();return} // a second press skips ahead
+  if(B.started){if(window.__sceneReady&&!leaving){if(master)master.gain.setTargetAtTime(0,ac.currentTime,.06);handOff()}return} // a second press skips ahead
   B.started=true;el.classList.add('on');sound();start=performance.now();raf=requestAnimationFrame(loop)
  }
  el.addEventListener('pointerdown',press);addEventListener('keydown',e=>{if(!B.done)press(e)},true);
@@ -209,6 +270,7 @@ body:has(.bubble.on) .tag{visibility:hidden}
 <div class="hud">
  <header class="title"><h1 aria-label="Frog Girl"><span aria-hidden="true">FR<span class="k+">O</span>G G<span class="k-">I</span>R<span class="k+">L</span></span></h1><p>a new musical</p></header>
  <div class="pie" id="pie" role="menu" aria-label="Moves"></div>
+ <div class="cue" id="cue" aria-hidden="true"><span id="cueL"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='hi' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='lo' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span><span id="cueR"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='lo' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='hi' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span></div>
  <div class="tag" id="tag1" aria-hidden="true">frog_girl</div><div class="tag" id="tag2" aria-hidden="true">fish_boy</div>
  <div class="status"><span class="hint" id="hint" aria-live="polite"></span><span class="net" id="net">2 players on this lot</span></div>
  <div class="tools">
@@ -434,7 +496,7 @@ function drawGrass(t){
  }
 }
 let lidTex=null;const LASH=new Set([1793,1863,1828,1830,242,362,287,278,347,311]);const WAVE=2.8,WJ=[[.17,1.49,.05,.47,1.49,.08],[.19,1.49,0,.47,1.49,.03]];
-let actorsId,activeId=0,selected=0,hover=null,centerU=0,centerV=0,azimuth=1.055,zoom=.942,orbit=true,focus=1,clock=0;
+let cineW=0,cineAz=null,actorsId,activeId=0,selected=0,hover=null,centerU=0,centerV=0,azimuth=1.055,zoom=.942,orbit=true,focus=1,clock=0;
 const players=[{id:1},{id:2}];
 function reset(){
  for(const p of players){
@@ -479,7 +541,11 @@ const social=a=>(a.act&&a.act.soc)||(a.next&&a.next.soc);
 function advance(dt){
  clock+=dt;splashes(dt);
 
- if(orbit)azimuth=(azimuth+dt*TAU/104)%TAU;
+ // Joint moves get a two-shot: the orbit pauses, the camera eases round to a three-quarter view across the fence and pushes in.
+ const cine=players.every(a=>!a.target)&&players.some(a=>a.act&&a.act.soc);
+ cineW+=((cine?1:0)-cineW)*(1-Math.exp(-(cine?1.4:.9)*dt));
+ if(cine){if(cineAz==null){let best=0,bd=9;for(const c of [.38,-.38,PI-.38,PI+.38]){const d=abs(angular(c-azimuth));if(d<bd){bd=d;best=c}}cineAz=best}azimuth+=angular(cineAz-azimuth)*(1-Math.exp(-1.8*dt))}else cineAz=null;
+ if(orbit)azimuth=(azimuth+dt*TAU/104*(1-cineW))%TAU;
  for(const a of players){
   const b=players[2-a.id],girl=a.id===1;
   let face=Math.atan2(b.v-a.v,b.u-a.u)+(a.wave>0||social(a)?0:(girl?.34:-.31));
@@ -527,7 +593,7 @@ function camera(){
  const blend=smooth(clamp((zoom-1.04)/1.16)),p=players[focus-1];
  const U=centerU+(p.u-centerU)*blend,V=centerV+(p.v-centerV)*blend;
  const liftView=.887+.47*smooth(clamp((zoom-1.18)/1.27));
- S=zoom*(S+(baseScale-S)*blend);
+ S=zoom*(S+(baseScale-S)*blend)*(1+cineW*(max(zoom,1.45)/zoom-1));
  mid=W*.5-S*(U*ca-V*sa);
  Y=H*.5+S*(liftView-tilt*(U*sa+V*ca));
  shadowX=.78*(.493*ca+.87*sa)+.45*(.493*sa-.87*ca);
@@ -831,10 +897,11 @@ canvas.addEventListener('dragover',e=>e.preventDefault());
 canvas.addEventListener('drop',e=>{e.preventDefault();useAtlas(e.dataTransfer.files[0])});
 canvas.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'){moveFinger(e);return}
- let [x,y]=pointer=position(e);cursor(x,y);hoverWho=world.hit(x,y)||0;
+ let [x,y]=pointer=position(e);cursor(x,y);hoverWho=world.hit(x,y)||0;cueAt(e.clientX,e.clientY,hoverWho);
  if(world.selected){world.hover(x,y);dirty=true}
 });
-canvas.addEventListener('pointerleave',()=>{pointer=null;hoverWho=0;world.hover(null);dirty=true});
+canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')setTimeout(()=>{const [x,y]=position(e);cueAt(e.clientX,e.clientY,world.hit(x,y)||0)},30)});
+canvas.addEventListener('pointerleave',()=>{pointer=null;hoverWho=0;cueEl.classList.remove('on');world.hover(null);dirty=true});
 // Right-click someone (or hold a finger on them) for their moves.
 canvas.addEventListener('contextmenu',e=>{e.preventDefault();const [x,y]=position(e),id=world.hit(x,y);if(id){world.cancel();openPie(id);SFX.select()}else closePie()});
 let holdT=0,holdAt=null;
@@ -1012,6 +1079,17 @@ function paginate(i){
 const touch=matchMedia('(pointer: coarse)').matches,CLICK=touch?'tap':'click';
 const hintEl=document.getElementById('hint');let hintNow='';
 const tags=[document.getElementById('tag1'),document.getElementById('tag2')];let hoverWho=0,learned=0,hintMode='idle';
+// Mouse cue: on someone, left selects and right opens their moves; with someone selected, left walks them there or waves at the other.
+const cueEl=document.getElementById('cue'),cueL=document.querySelector('#cueL b'),cueR=document.querySelector('#cueR b');
+function cueAt(cx,cy,who){
+ let l='',r='';
+ if(!touch&&!pieWho&&!bubble.classList.contains('on')){
+  const sel=world.selected;
+  if(who&&sel&&who!==sel)l='wave';else if(who){l=sel===who?'deselect':'select';r='moves'}else if(sel)l='walk here'
+ }
+ cueEl.classList.toggle('on',!!(l||r));cueL.parentNode.style.display=l?'':'none';cueR.parentNode.style.display=r?'':'none';cueL.textContent=l;cueR.textContent=r;
+ cueEl.style.transform=`translate(${cx+16}px,${cy+18}px)`
+}
 function placeTags(){const r=canvas.getBoundingClientRect(),kx=r.width/canvas.width,ky=r.height/canvas.height;
  world.players.forEach((a,i)=>{const [x,y]=world.screen(a.u,a.v,i?1.93:1.62);tags[i].style.transform=`translate(${r.left+x*kx}px,${r.top+y*ky}px) translate(-50%,-100%)`;tags[i].style.opacity=pieWho!==i+1&&(hoverWho===i+1||world.selected===i+1)?1:0})}
 // ---- Pie menu of moves
@@ -1162,12 +1240,16 @@ function makeAudio(){
  return {ac,out,mus}
 }
 // The meadow is on by default; browsers only allow it to start after the visitor's first click, tap or key.
-function applySound(){if(!audio)audio=makeAudio();audio.ac.resume();audio.out.gain.setTargetAtTime(soundOn?.08:0,audio.ac.currentTime,.4);audio.mus.gain.setTargetAtTime(soundOn?.045:0,audio.ac.currentTime,.8);soundBtn.setAttribute('aria-pressed',soundOn)}
+function applySound(){if(!audio)audio=makeAudio();audio.ac.resume();audio.out.gain.setTargetAtTime(soundOn?.03:0,audio.ac.currentTime,.4);audio.mus.gain.setTargetAtTime(soundOn?.058:0,audio.ac.currentTime,.8);soundBtn.setAttribute('aria-pressed',soundOn)}
 function firstTouch(e){if(window.__boot&&!window.__boot.done)return;if(e.target&&e.target.closest&&e.target.closest('#soundBtn'))return;removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()}
 addEventListener('pointerdown',firstTouch,true);addEventListener('keydown',firstTouch,true);
 // Try right away too: browsers that allow autoplay start the meadow on load, the rest wait for the first click.
+// As the power-on screen dissolves, the camera swings in from wide and high.
+function introSwoop(){const T=2.2,turn=.9,z=.55;world.adjust(turn,z);let t0=performance.now(),az=0,zl=0;
+ const step=now=>{const k=Math.min(1,(now-t0)/1000/T),e=1-Math.pow(1-k,3),daz=-turn*e-az,dz=Math.log(1/z)*e-zl;az+=daz;zl+=dz;world.adjust(daz,Math.exp(dz));dirty=true;if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step)}
 // With the power-on screen up, sound waits for its press and starts as the yard appears.
-if(window.__boot&&!window.__boot.done)addEventListener('bootdone',()=>{removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()},{once:true});
+if(window.__boot&&!window.__boot.done)addEventListener('bootdone',()=>{introSwoop();removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()},{once:true});
 else try{applySound()}catch(e){}
 soundBtn.addEventListener('click',()=>{SFX.toggle();removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);
  soundOn=audio?!soundOn:true;applySound();canvas.focus()
