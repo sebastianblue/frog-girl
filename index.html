@@ -122,19 +122,26 @@ body:has(.bubble.on) .tag{visibility:hidden}
 .status .netrow .net{font-size:1em}
 .status .buddyBtn{pointer-events:auto;background:none;border:0;padding:0;font:inherit;color:var(--lime);text-shadow:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .status .buddyBtn:hover,.status .buddyBtn[aria-expanded=true]{color:#c6ff9e}
-.buddies{order:-1;position:relative;pointer-events:auto;margin-bottom:10px;min-width:min(330px,calc(100vw - 32px));box-sizing:border-box;background:rgba(14,26,18,.94);color:var(--ink);text-shadow:none;font:400 15px/1.5 var(--mono);border:3px solid #0a120d;box-shadow:inset 0 0 0 2px #5f7f4e,inset 0 0 0 4px #0a120d,4px 4px 0 rgba(0,0,0,.35);padding:22px 18px 12px}
+.buddies{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:6;width:min(440px,calc(100vw - 24px));box-sizing:border-box;pointer-events:auto;color:var(--ink);text-shadow:none;font:400 14px/1.4 var(--mono);padding:26px 16px 12px}
 .buddies[hidden]{display:none}
-.buddies .name{position:absolute;left:12px;top:-15px;background:var(--lime);color:#0a120d;border:3px solid #0a120d;padding:0 10px;font:600 14px/1.5 var(--mono)}
-.buddies ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto auto;gap:5px 14px;align-items:center}
-.buddies .av{width:30px;height:30px;box-sizing:border-box;padding:2px;border-radius:8px;border:1px solid #050a07;object-fit:contain;background:linear-gradient(#f4f8ea,#dfe8cf 46%,#cbd8b6 54%,#d9e3c6);box-shadow:inset 0 1px 0 #fff,0 1px 0 rgba(0,0,0,.5)}
-.buddies .av.px{image-rendering:pixelated;padding:3px}
-.buddies li{display:contents}
-.buddies li b{font-weight:600;white-space:nowrap}
-.buddies li i{font-style:normal;color:var(--dim);white-space:nowrap}
-.buddies li.here b{color:var(--lime)}
-.buddies .sep{grid-column:1/-1;height:1px;background:var(--line);margin:4px 0}
-.buddies footer{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
-@media (max-width:600px){.buddies{font-size:14px}.buddies ul{gap:2px 14px}}
+.buddies .name{position:absolute;left:16px;top:-13px;font:600 15px/1.5 var(--mono);z-index:2}
+.buddies .x{position:absolute;right:10px;top:-15px;width:30px;height:30px;display:grid;place-items:center;font:600 17px/1 var(--mono);color:#1b281b;cursor:pointer;padding:0;border-radius:999px;border:1px solid #66745f;background:linear-gradient(#ffffff,#f3f6ec 46%,#e2e8d6 54%,#eef2e5);box-shadow:inset 0 1px 0 #fff,0 1px 0 rgba(10,18,13,.5),0 3px 8px rgba(0,0,0,.3);z-index:2}
+.buddies .x:hover,.buddies .x:focus-visible{outline:none;border-color:#4d7a1f;background:linear-gradient(#f7ffe3,#d9f59c 46%,#bfe96a 54%,#d3f38e)}
+.buddies .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.buddies .grid li{display:grid;justify-items:center;text-align:center;gap:5px}
+.buddies .tile{width:100%;aspect-ratio:1;max-width:116px;box-sizing:border-box;display:grid;place-items:center;border-radius:12px;border:1px solid #050a07;background:linear-gradient(#f4f8ea,#dfe8cf 46%,#cbd8b6 54%,#d9e3c6);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px rgba(40,60,30,.16),0 1px 0 rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.28)}
+.buddies .tile img{width:72%;height:72%;object-fit:contain}
+.buddies img.px{image-rendering:pixelated}
+.buddies .grid b{font-weight:600;font-size:14px;line-height:1.2}
+.buddies .grid i{font-style:normal;color:var(--dim);font-size:12px;line-height:1.25}
+.buddies h3{margin:14px 0 8px;padding-top:10px;font:600 13px var(--mono);color:var(--dim);letter-spacing:.06em;border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(200,240,160,.1)}
+.buddies .here{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.buddies .here li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.18);box-shadow:inset 0 1px 0 rgba(200,240,160,.08)}
+.buddies .here .tile{grid-row:span 2;width:44px;max-width:none;border-radius:9px}
+.buddies .here b{color:var(--lime);font-weight:600}
+.buddies .here i{font-style:normal;color:var(--dim);font-size:12px}
+.buddies footer{margin-top:12px;padding-top:7px;font-size:12px;color:var(--dim)}
+@media (max-width:420px){.buddies{padding:24px 10px 10px}.buddies .grid{gap:10px 6px}.buddies .grid b{font-size:13px}}
 /* Text box and friends list share the signs' finish: a rounded dark-green gloss panel, a lime pill for the name, grooved rules. */
 .bubble,.buddies,.packet .sheet{border:1px solid #050a07;border-radius:14px;background:linear-gradient(rgba(46,70,40,.97),rgba(24,39,26,.97) 34%,rgba(14,24,17,.97));
  box-shadow:inset 0 1px 0 rgba(210,245,170,.34),inset 0 0 0 2px rgba(95,127,78,.28),inset 0 -4px 10px rgba(0,0,0,.38),0 2px 0 rgba(0,0,0,.55),0 12px 28px rgba(0,0,0,.36)}
@@ -144,7 +151,6 @@ body:has(.bubble.on) .tag{visibility:hidden}
  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(40,80,10,.18),0 1px 0 rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.3);text-shadow:0 1px 0 rgba(255,255,255,.65)}
 .bubble .name{top:-15px}.buddies .name{top:-13px}
 .bubble .name i{opacity:.65}
-.buddies .sep{height:0;background:none;border-top:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(200,240,160,.12)}
 .buddies footer,.bubble footer{border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(200,240,160,.1)}
 .bubble footer{padding-top:6px}
 .pbtn{border-radius:999px;border:1px solid #66745f;color:#1b281b;font-weight:700;padding:6px 16px;background:linear-gradient(#ffffff,#f3f6ec 46%,#e2e8d6 54%,#eef2e5);
@@ -344,17 +350,7 @@ body:has(.bubble.on) .tag{visibility:hidden}
  <div class="pie" id="pie" role="menu" aria-label="Actions"></div>
  <div class="cue" id="cue" aria-hidden="true"><span id="cueL"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='hi' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='lo' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span><span id="cueR"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='lo' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='hi' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span></div>
  <div class="tag" id="tag1" aria-hidden="true">frog_girl</div><div class="tag" id="tag2" aria-hidden="true">fish_boy</div>
- <div class="status"><span class="hint" id="hint" aria-live="polite"></span><div class="buddies" id="buddies" hidden role="dialog" aria-label="Players online"><span class="name">players online · 8</span><ul>
-  <li class="here"><img class="av px" src="avatars/frog.png" alt=""><b>frog_girl</b><i>on this server</i></li>
-  <li class="here"><img class="av px" src="avatars/fish.png" alt=""><b>fish_boy</b><i>on this server</i></li>
-  <li class="sep"></li>
-  <li><img class="av" src="avatars/dahee.png" alt=""><b>Da-Hee Kim</b><i>director</i></li>
-  <li><img class="av" src="avatars/lana.png" alt=""><b>Lana Tleimat</b><i>co-creator · book</i></li>
-  <li><img class="av" src="avatars/sebastian.png" alt=""><b>Sebastian Blue</b><i>co-creator · music and lyrics</i></li>
-  <li><img class="av" src="avatars/emily.png" alt=""><b>Emily Saletan</b><i>music and lyrics</i></li>
-  <li><img class="av" src="avatars/crystal.png" alt=""><b>Crystal Peng</b><i>producer</i></li>
-  <li><img class="av" src="avatars/nic.png" alt=""><b>Nic Chesterman</b><i>producer</i></li>
- </ul><footer>with support from TAPS and TheaterLab</footer></div><span class="netrow"><span class="net" id="net">2 players on this server</span> · <button class="buddyBtn" id="buddyBtn" type="button" aria-expanded="false" aria-controls="buddies">6 friends online</button></span></div>
+ <div class="status"><span class="hint" id="hint" aria-live="polite"></span><span class="netrow"><span class="net" id="net">2 players on this server</span> · <button class="buddyBtn" id="buddyBtn" type="button" aria-expanded="false" aria-controls="buddies">6 friends online</button></span></div>
  <div class="tools">
   <button id="soundBtn" aria-pressed="true" aria-label="Meadow sounds" title="Meadow sounds"><svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h6l9-7v22l-9-7H4z" fill="currentColor"/><path id="w1" d="M25 11c2 3 2 7 0 10"/><path id="w2" d="M30 7c4 5 4 13 0 18"/></svg></button>
   <span class="sep" aria-hidden="true"></span>
@@ -362,12 +358,14 @@ body:has(.bubble.on) .tag{visibility:hidden}
  </div>
  <nav class="places" id="places" aria-label="Places in the yard"><button class="place" data-i="0" aria-current="false"><span>about</span></button><button class="place" data-i="1" aria-current="false"><span>info packet</span></button><button class="place" data-i="2" aria-current="false"><span>help wanted</span></button><button class="place" data-i="3" aria-current="false"><span>the players</span></button><button class="place" data-i="4" aria-current="false"><span>the team</span></button><button class="place" data-i="5" aria-current="false"><span>listen</span></button></nav>
  <section class="bubble" id="bubble" role="region" aria-live="polite" tabindex="-1"></section>
+ <div class="buddies" id="buddies" hidden role="dialog" aria-label="Friends"><span class="name">friends · 6</span><button class="x" type="button" aria-label="Close">×</button>
+  <ul class="grid"><li><span class="tile"><img src="avatars/dahee.png" alt=""></span><b>Da-Hee Kim</b><i>director</i></li><li><span class="tile"><img src="avatars/lana.png" alt=""></span><b>Lana Tleimat</b><i>co-creator, book</i></li><li><span class="tile"><img src="avatars/sebastian.png" alt=""></span><b>Sebastian Blue</b><i>co-creator, music and lyrics</i></li><li><span class="tile"><img src="avatars/emily.png" alt=""></span><b>Emily Saletan</b><i>music and lyrics</i></li><li><span class="tile"><img src="avatars/crystal.png" alt=""></span><b>Crystal Peng</b><i>producer</i></li><li><span class="tile"><img src="avatars/nic.png" alt=""></span><b>Nic Chesterman</b><i>producer</i></li></ul><h3>on this server</h3><ul class="here"><li><span class="tile"><img class="px" src="avatars/frog.png" alt=""></span><b>frog_girl</b><i>on this server</i></li><li><span class="tile"><img class="px" src="avatars/fish.png" alt=""></span><b>fish_boy</b><i>on this server</i></li></ul><footer>with support from TAPS and TheaterLab</footer></div>
  <div class="packet" id="packet" hidden role="dialog" aria-label="Info packet"><div class="sheet"><span class="name">info packet</span><button class="x" type="button" aria-label="Close">×</button>
   <div class="bar"><a id="packetDoc" target="_blank" rel="noopener">open in Google Docs ↗</a></div>
   <div class="pages" id="packetPages"><p class="msg" id="packetMsg">loading the packet</p></div></div></div>
  </div>
 
-<template id="C0"><h2 id="readTitle">What it’s about</h2><p>A disaffected young man in a remote Alaskan fishing village and a biomedical PhD student running a probably-illegal amphibian rescue out of her Oakland basement have one thing in common: Life Simulator Online. As their online romance blooms and the oceans keep rising, <em>Frog Girl</em> asks the question:</p><p class="q">How do organisms adapt to an inhospitable world?</p></template><template id="C1"><h2 id="readTitle">The show</h2><p>A new two-person musical set in a near future where the oceans keep rising, staged on Pigott Stage as two bedrooms. Each actor stays alone at a computer. Screens, projections and headsets show the audience the game they share.</p><p>A live band plays ’90s rock, hyperpop, indie rock and anti-folk from the corner of the room.</p><p>They meet when she delivers his in-game mail. Over raking leaves, filing paperwork, waiting at the DMV and going fishing, they fall for each other, then fall out over whether anything is worth saving.</p></template><template id="C2"><h2 id="readTitle">Help wanted</h2><p>Costume designer. Assistant scenic designer. Props master. Prop artisans. Vocal director. Sound designer and assistant.</p><p>Audition and crew forms are coming soon.</p><ul><li><a href="https://docs.google.com/document/d/13FFEN-NwWAmlmSsOXiXG-y-XqVE_werwzxF2Rqo7gZM/edit?tab=t.0" target="_blank" rel="noopener">Info packet</a></li><li><a href="mailto:shochman@stanford.edu">Sebastian Blue Hochman</a>, lead</li><li><a href="mailto:daheek@stanford.edu">Da-Hee Kim</a>, director</li></ul></template><template id="C3"><h2 id="readTitle">The players</h2><p><strong>Frog Girl.</strong> Wants to save every amphibian, and to learn how to be normal and loved. Believes humanity will adapt, and that everything will die unless we change it, starting with ourselves.</p><p><strong>Fish Boy.</strong> Two years out of high school, still in his dad’s house among his grandparents’ furniture. Wants to stay comfortable and feel as little as possible. Believes the world is ending, so why bother?</p><p class="fine">Roles may be played by anyone, regardless of gender, race, age or background.</p></template><template id="C4"><h2 id="readTitle">The team</h2><table><tr><td>Directed by</td><td>Da-Hee Kim</td></tr><tr><td>Created by</td><td>Lana Tleimat and Sebastian Blue</td></tr><tr><td>Book</td><td>Lana Tleimat</td></tr><tr><td>Music and lyrics</td><td>Sebastian Blue and Emily Saletan</td></tr><tr><td>Produced by</td><td>Crystal Peng and Nic Chesterman</td></tr><tr><td>With support from</td><td>TAPS and TheaterLab</td></tr></table></template><template id="C5"><h2 id="readTitle">Listen</h2><p><a href="https://open.spotify.com/playlist/1C1iqs2iAcU9Vh9XLZ4Fw1" target="_blank" rel="noopener">Play the playlist on Spotify</a></p><p class="fine">Conceived by Lana Tleimat and Sebastian Blue. Music and lyrics by Sebastian Blue and Emily Saletan.</p></template>
+<template id="C0"><h2 id="readTitle">What it’s about</h2><p>A disaffected young man in a remote Alaskan fishing village and a biomedical PhD student running a probably-illegal amphibian rescue out of her Oakland basement have one thing in common: Life Simulator Online. As their online romance blooms and the oceans keep rising, <em>Frog Girl</em> asks the question:</p><p class="q">How do organisms adapt to an inhospitable world?</p></template><template id="C1"><h2 id="readTitle">The show</h2><p>A new two-person musical set in a near future where the oceans keep rising, staged on Pigott Stage as two bedrooms. Each actor stays alone at a computer. Screens, projections and headsets show the audience the game they share.</p><p>A live band plays ’90s rock, hyperpop, indie rock and anti-folk from the corner of the room.</p><p>They meet when she delivers his in-game mail. Over raking leaves, filing paperwork, waiting at the DMV and going fishing, they fall for each other, then fall out over whether anything is worth saving.</p></template><template id="C2"><h2 id="readTitle">Help wanted</h2><p>Costume designer. Assistant scenic designer. Props master. Prop artisans. Vocal director. Sound designer and assistant.</p><p>Audition and crew forms are coming soon.</p><ul><li><a href="https://docs.google.com/document/d/13FFEN-NwWAmlmSsOXiXG-y-XqVE_werwzxF2Rqo7gZM/edit?tab=t.0" target="_blank" rel="noopener">Info packet</a></li><li><a href="mailto:shochman@stanford.edu">Sebastian Blue Hochman</a>, lead</li><li><a href="mailto:daheek@stanford.edu">Da-Hee Kim</a>, director</li></ul></template><template id="C3"><h2 id="readTitle">The players</h2><p><strong>Frog Girl.</strong> Wants to save every amphibian, and to learn how to be normal and loved. Believes humanity will adapt, and that everything will die unless we change it, starting with ourselves.</p><p><strong>Fish Boy.</strong> Two years out of high school, still in his dad’s house among his grandparents’ furniture. Wants to stay comfortable and feel as little as possible. Believes the world is ending, so why bother?</p><p class="fine">Roles may be played by anyone, regardless of gender, race, age or background.</p></template><template id="C5"><h2 id="readTitle">Listen</h2><p><a href="https://open.spotify.com/playlist/1C1iqs2iAcU9Vh9XLZ4Fw1" target="_blank" rel="noopener">Play the playlist on Spotify</a></p><p class="fine">Conceived by Lana Tleimat and Sebastian Blue. Music and lyrics by Sebastian Blue and Emily Saletan.</p></template>
 <script>/* Recorded sounds: morning meadow loop (48 s, seamless), footsteps on grass and dirt, and sung-vowel grains for the dialogue voices: Frog Girl from a female ad-lib loop, Fish Boy from a male one; a splash hit for puddle splashes. */
 /* Menu music: piano, organ, two banjos and whistle stems mixed to one 67 s loop (the newer piano part). */
 const MENU_MP3="audio/menu.mp3";
@@ -1190,7 +1188,7 @@ window.__sfx=a=>SFX[a]&&SFX[a]();
 const placesEl=document.getElementById('places'),pins=[...document.querySelectorAll('.place')],bubble=document.getElementById('bubble');let pages=[],pg=0,title='';
 // Each section is a spot in the yard; the person on that side of the fence walks there.
 const SPOTS=[[-1.9,-1.5,1],[-2.5,-.2,1],[-1.6,1.25,1],[2.4,-1.1,2],[2.0,.7,2],[.95,1.6,2]];
-let menuOn=false,cur=-1,packetOn=false;
+let menuOn=false,cur=-1,packetOn=false,teamOn=false;
 window.__place=()=>{
  if(pending>=0){const a=world.players[SPOTS[pending][2]-1];if(!a.target||performance.now()-pendingAt>8000){const i=pending;pending=-1;talk(i)}}
  setHint();stepsTick();placePie();placeTags();musicLayers();
@@ -1200,7 +1198,7 @@ window.__place=()=>{
 };
 // During the entrance the ground rings appear one by one with their signs.
 let marksShown=document.documentElement.classList.contains('intro')?0:SPOTS.length;
-function syncMarks(){world.marks.length=0;if(menuOn&&!bubble.classList.contains('on')&&!packetOn)SPOTS.forEach((s,i)=>{if(i<marksShown)world.marks.push([s[0],s[1],i===cur])})}
+function syncMarks(){world.marks.length=0;if(menuOn&&!bubble.classList.contains('on')&&!packetOn&&!teamOn)SPOTS.forEach((s,i)=>{if(i<marksShown)world.marks.push([s[0],s[1],i===cur])})}
 function paginate(i){
  const t=document.getElementById('C'+i).content.cloneNode(true),out=[];
  title=t.querySelector('h2').textContent;
@@ -1276,7 +1274,7 @@ function choose(k,soc){
 addEventListener('resize',()=>{if(pieWho)layoutPie()});
 function setHint(){
  let t;
- if(bubble.classList.contains("on")||packetOn)t="";
+ if(bubble.classList.contains("on")||packetOn||teamOn)t="";
    else if(pieWho)t='pick an action';
    else if(world.selected)t=`${CLICK} the grass to walk, or the other one to wave`;
  // The actions part stays until someone has actually picked an action; the rest goes once the visitor has found their way around.
@@ -1312,10 +1310,15 @@ function showPage(){
 const netEl=document.getElementById('net');
 // The friends list opens from the corner and closes on a second press, Escape, or a click anywhere else.
 const buddyBtn=document.getElementById('buddyBtn'),buddies=document.getElementById('buddies');
-function setBuddies(on){if(on===!buddies.hidden)return;buddies.hidden=!on;buddyBtn.setAttribute('aria-expanded',on);on?SFX.page():SFX.close()}
+// The team sign opens the same panel; closing it then ends the visit to the sign.
+const TEAM_SPOT=4;
+function setBuddies(on,fromSign=false){if(on===!buddies.hidden)return;buddies.hidden=!on;buddyBtn.setAttribute('aria-expanded',on);
+ if(on){SFX.page();if(fromSign){teamOn=true;placesEl.classList.add('talk');world.hold(true);syncMarks();dirty=true}buddies.querySelector('.x').focus({preventScroll:true})}
+ else{SFX.close();if(teamOn){teamOn=false;const i=cur;closeRead();pins[i]?.focus()}}}
 buddyBtn.addEventListener('click',e=>{e.stopPropagation();setBuddies(buddies.hidden)});
+buddies.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();setBuddies(false)});
 addEventListener('pointerdown',e=>{if(!buddies.hidden&&!e.target.closest('#buddies,#buddyBtn'))setBuddies(false)},true);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!buddies.hidden){setBuddies(false);buddyBtn.focus();e.stopPropagation();e.preventDefault()}},true);
+addEventListener('keydown',e=>{if(buddies.hidden)return;if(e.key==='Escape'){e.preventDefault();const t=teamOn;setBuddies(false);if(!t)buddyBtn.focus()}e.stopImmediatePropagation()},true);
 // The info packet sign opens the packet itself: the live Google Doc, exported as a PDF and drawn page by page with pdf.js
 // (the doc must be shared as "anyone with the link can view"). If it can't load, the visitor gets a link to open it in Google Docs.
 const PACKET_DOC='https://docs.google.com/document/d/13FFEN-NwWAmlmSsOXiXG-y-XqVE_werwzxF2Rqo7gZM',PACKET_SPOT=1;
@@ -1366,6 +1369,7 @@ function openPlace(i){closePie();
 }
 function talk(i){
  if(i===PACKET_SPOT){SFX.arrive();openPacket();return}
+ if(i===TEAM_SPOT){SFX.arrive();setBuddies(true,true);return}
  SFX.arrive();
  pages=paginate(i);pg=0;bubble.classList.add('on');placesEl.classList.add('talk');world.hold(true);syncMarks();dirty=true;showPage();bubble.focus({preventScroll:true})
 }
@@ -1427,7 +1431,7 @@ let reading=false;
 function musicLayers(){
  if(!audio||!audio.layers)return;
  // While a sign's text is open the band goes muffled and a little quieter, as if behind a wall.
- const r=bubble.classList.contains('on')||packetOn;if(r!==reading){reading=r;const t=audio.ac.currentTime;audio.muff.frequency.setTargetAtTime(r?650:20000,t,r?.25:.4);audio.duck.gain.setTargetAtTime(r?.65:1,t,.3)}
+ const r=bubble.classList.contains('on')||packetOn||teamOn;if(r!==reading){reading=r;const t=audio.ac.currentTime;audio.muff.frequency.setTargetAtTime(r?650:20000,t,r?.25:.4);audio.duck.gain.setTargetAtTime(r?.65:1,t,.3)}
  const ps=world.players,busy=ps.some(p=>world.acting(p.id)||p.dance>.5),walk=ps.some(p=>p.target),st=busy?'busy':walk?'walk':'idle';
  if(st===layerState)return;layerState=st;const t=audio.ac.currentTime;
  audio.layers.bass.gain.setTargetAtTime(st==='idle'?0:.95,t,st==='idle'?1.2:.5);
