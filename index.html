@@ -132,6 +132,22 @@ body:has(.bubble.on) .tag{visibility:hidden}
 .buddies .sep{grid-column:1/-1;height:1px;background:var(--line);margin:4px 0}
 .buddies footer{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
 @media (max-width:600px){.buddies{font-size:14px}.buddies ul{gap:2px 14px}}
+/* Text box and friends list share the signs' finish: a rounded dark-green gloss panel, a lime pill for the name, grooved rules. */
+.bubble,.buddies{border:1px solid #050a07;border-radius:14px;background:linear-gradient(rgba(46,70,40,.97),rgba(24,39,26,.97) 34%,rgba(14,24,17,.97));
+ box-shadow:inset 0 1px 0 rgba(210,245,170,.34),inset 0 0 0 2px rgba(95,127,78,.28),inset 0 -4px 10px rgba(0,0,0,.38),0 2px 0 rgba(0,0,0,.55),0 12px 28px rgba(0,0,0,.36)}
+.bubble::before,.buddies::before{content:"";position:absolute;left:3px;right:3px;top:3px;height:42%;border-radius:11px 11px 40% 40%/11px 11px 18px 18px;background:linear-gradient(rgba(255,255,255,.075),rgba(255,255,255,0));pointer-events:none}
+.bubble:focus-visible{outline:2px solid var(--lime);outline-offset:3px;box-shadow:inset 0 1px 0 rgba(210,245,170,.34),inset 0 0 0 2px rgba(95,127,78,.28),inset 0 -4px 10px rgba(0,0,0,.38),0 2px 0 rgba(0,0,0,.55),0 12px 28px rgba(0,0,0,.36)}
+.bubble .name,.buddies .name{border:1px solid #2f5410;border-radius:999px;padding:1px 14px;color:#0f1c0b;background:linear-gradient(#f7ffe3,#d9f59c 46%,#bfe96a 54%,#d3f38e);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px rgba(40,80,10,.18),0 1px 0 rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.3);text-shadow:0 1px 0 rgba(255,255,255,.65)}
+.bubble .name{top:-15px}.buddies .name{top:-13px}
+.bubble .name i{opacity:.65}
+.buddies .sep{height:0;background:none;border-top:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(200,240,160,.12)}
+.buddies footer,.bubble footer{border-top:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(200,240,160,.1)}
+.bubble footer{padding-top:6px}
+.pbtn{border-radius:999px;border:1px solid #66745f;color:#1b281b;font-weight:700;padding:6px 16px;background:linear-gradient(#ffffff,#f3f6ec 46%,#e2e8d6 54%,#eef2e5);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(40,60,30,.12),0 1px 0 rgba(10,18,13,.5),0 3px 8px rgba(0,0,0,.28);text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.pbtn:hover,.pbtn:focus-visible{color:#0a120d;border-color:#4d7a1f;background:linear-gradient(#f7ffe3,#d9f59c 46%,#bfe96a 54%,#d3f38e)}
+.pbtn:active{box-shadow:inset 0 2px 4px rgba(0,0,0,.22),0 1px 0 rgba(10,18,13,.4)}
 
 /* First appearance: the HUD comes in after the power-on screen, in steps like a game menu */
 .intro .title h1,.intro .title p,.intro .status,.intro .tools button,.intro .place{opacity:0}
@@ -302,14 +318,14 @@ body:has(.bubble.on) .tag{visibility:hidden}
  <div class="cue" id="cue" aria-hidden="true"><span id="cueL"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='hi' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='lo' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span><span id="cueR"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='lo' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='hi' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span></div>
  <div class="tag" id="tag1" aria-hidden="true">frog_girl</div><div class="tag" id="tag2" aria-hidden="true">fish_boy</div>
  <div class="status"><span class="hint" id="hint" aria-live="polite"></span><div class="buddies" id="buddies" hidden role="dialog" aria-label="Players online"><span class="name">players online · 8</span><ul>
-  <li class="here"><b>frog_girl</b><i>on this lot</i></li><li class="here"><b>fish_boy</b><i>on this lot</i></li><li class="sep"></li>
+  <li class="here"><b>frog_girl</b><i>on this server</i></li><li class="here"><b>fish_boy</b><i>on this server</i></li><li class="sep"></li>
   <li><b>Da-Hee Kim</b><i>director</i></li>
   <li><b>Lana Tleimat</b><i>co-creator · book</i></li>
   <li><b>Sebastian Blue</b><i>co-creator · music and lyrics</i></li>
   <li><b>Emily Saletan</b><i>music and lyrics</i></li>
   <li><b>Crystal Peng</b><i>producer</i></li>
   <li><b>Nic Chesterman</b><i>producer</i></li>
- </ul><footer>TAPS developmental stage · TheaterLab mainstage</footer></div><span class="netrow"><span class="net" id="net">2 players on this lot</span> · <button class="buddyBtn" id="buddyBtn" type="button" aria-expanded="false" aria-controls="buddies">6 friends online</button></span></div>
+ </ul><footer>TAPS developmental stage · TheaterLab mainstage</footer></div><span class="netrow"><span class="net" id="net">2 players on this server</span> · <button class="buddyBtn" id="buddyBtn" type="button" aria-expanded="false" aria-controls="buddies">6 friends online</button></span></div>
  <div class="tools">
   <button id="soundBtn" aria-pressed="true" aria-label="Meadow sounds" title="Meadow sounds"><svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h6l9-7v22l-9-7H4z" fill="currentColor"/><path id="w1" d="M25 11c2 3 2 7 0 10"/><path id="w2" d="M30 7c4 5 4 13 0 18"/></svg></button>
   <span class="sep" aria-hidden="true"></span>
@@ -1260,7 +1276,7 @@ function showPage(){
  },32);
  bubble._finish=()=>{for(const [n,t] of nodes)n.data=t;finishType()}
 }
-// Corner status, the way an online game shows its lot: who's here, and who is typing right now.
+// Corner status, the way an online game shows its server: who's here, and who is typing right now.
 const netEl=document.getElementById('net');
 // The friends list opens from the corner and closes on a second press, Escape, or a click anywhere else.
 const buddyBtn=document.getElementById('buddyBtn'),buddies=document.getElementById('buddies');
@@ -1268,7 +1284,7 @@ function setBuddies(on){if(on===!buddies.hidden)return;buddies.hidden=!on;buddyB
 buddyBtn.addEventListener('click',e=>{e.stopPropagation();setBuddies(buddies.hidden)});
 addEventListener('pointerdown',e=>{if(!buddies.hidden&&!e.target.closest('#buddies,#buddyBtn'))setBuddies(false)},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!buddies.hidden){setBuddies(false);buddyBtn.focus();e.stopPropagation();e.preventDefault()}},true);
-function setNet(t){netEl.textContent=t||'2 players on this lot'}
+function setNet(t){netEl.textContent=t||'2 players on this server'}
 function finishType(){clearInterval(typing);typing=null;bubble.classList.add('ready');setNet()}
 function step(d){
  if(typing){bubble._finish();return}
