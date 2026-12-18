@@ -1198,7 +1198,7 @@ window.__place=()=>{
 };
 // During the entrance the ground rings appear one by one with their signs.
 let marksShown=document.documentElement.classList.contains('intro')?0:SPOTS.length;
-function syncMarks(){world.marks.length=0;if(menuOn&&!bubble.classList.contains('on')&&!packetOn&&!teamOn)SPOTS.forEach((s,i)=>{if(i<marksShown)world.marks.push([s[0],s[1],i===cur])})}
+function syncMarks(){world.marks.length=0;if(menuOn)SPOTS.forEach((s,i)=>{if(i<marksShown)world.marks.push([s[0],s[1],i===cur])})}
 function paginate(i){
  const t=document.getElementById('C'+i).content.cloneNode(true),out=[];
  title=t.querySelector('h2').textContent;
@@ -1313,7 +1313,7 @@ const buddyBtn=document.getElementById('buddyBtn'),buddies=document.getElementBy
 // The team sign opens the same panel; closing it then ends the visit to the sign.
 const TEAM_SPOT=4;
 function setBuddies(on,fromSign=false){if(on===!buddies.hidden)return;buddies.hidden=!on;buddyBtn.setAttribute('aria-expanded',on);
- if(on){SFX.page();if(fromSign){teamOn=true;placesEl.classList.add('talk');world.hold(true);syncMarks();dirty=true}buddies.querySelector('.x').focus({preventScroll:true})}
+ if(on){SFX.page();if(fromSign){teamOn=true;placesEl.classList.add('talk')}buddies.querySelector('.x').focus({preventScroll:true})}
  else{SFX.close();if(teamOn){teamOn=false;const i=cur;closeRead();pins[i]?.focus()}}}
 buddyBtn.addEventListener('click',e=>{e.stopPropagation();setBuddies(buddies.hidden)});
 buddies.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();setBuddies(false)});
@@ -1324,7 +1324,7 @@ addEventListener('keydown',e=>{if(buddies.hidden)return;if(e.key==='Escape'){e.p
 const PACKET_DOC='https://docs.google.com/document/d/13FFEN-NwWAmlmSsOXiXG-y-XqVE_werwzxF2Rqo7gZM',PACKET_SPOT=1;
 const packetEl=document.getElementById('packet'),packetPages=document.getElementById('packetPages');let packetMsg=document.getElementById('packetMsg'),packetLoad=null;
 document.getElementById('packetDoc').href=PACKET_DOC+'/edit';
-function openPacket(){packetOn=true;packetEl.hidden=false;placesEl.classList.add('talk');world.hold(true);syncMarks();dirty=true;packetEl.querySelector('.x').focus({preventScroll:true});if(!packetLoad)packetLoad=loadPacket()}
+function openPacket(){packetOn=true;packetEl.hidden=false;placesEl.classList.add('talk');packetEl.querySelector('.x').focus({preventScroll:true});if(!packetLoad)packetLoad=loadPacket()}
 function closePacket(){if(!packetOn)return;packetOn=false;packetEl.hidden=true;SFX.close();const i=cur;closeRead();pins[i]?.focus()}
 packetEl.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();closePacket()});
 packetEl.addEventListener('pointerdown',e=>{if(e.target===packetEl)closePacket()});
@@ -1371,7 +1371,7 @@ function talk(i){
  if(i===PACKET_SPOT){SFX.arrive();openPacket();return}
  if(i===TEAM_SPOT){SFX.arrive();setBuddies(true,true);return}
  SFX.arrive();
- pages=paginate(i);pg=0;bubble.classList.add('on');placesEl.classList.add('talk');world.hold(true);syncMarks();dirty=true;showPage();bubble.focus({preventScroll:true})
+ pages=paginate(i);pg=0;bubble.classList.add('on');placesEl.classList.add('talk');showPage();bubble.focus({preventScroll:true})
 }
 function hideBox(){clearInterval(typing);typing=null;setNet();bubble.classList.remove('on');placesEl.classList.remove('talk');world.hold(false)}
 function closeRead(){hideBox();pending=-1;cur=-1;pins.forEach(p=>p.setAttribute('aria-current',false));syncMarks();dirty=true}
