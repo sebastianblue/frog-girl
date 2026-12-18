@@ -109,6 +109,29 @@ body:has(.bubble.on) .tag{visibility:hidden}
 .boot .bootGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:none;border:0;padding:12px 18px;color:var(--ink);font:500 clamp(15px,1.6vw,19px) var(--mono);letter-spacing:.12em;cursor:pointer}
 .boot .bootGo:focus-visible{outline:1px dashed var(--dim);outline-offset:4px}
 .boot.on .bootGo{display:none}
+/* Before the lily pad: the two stages that host the show, one card each, the way a console game opens on its publishers. */
+.boot .bootCard{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;justify-items:center;gap:clamp(12px,2vh,20px);opacity:0;transition:opacity .3s steps(3);pointer-events:none}
+.boot .bootCard.show{opacity:1}
+.boot .bootCard img{display:block;height:auto;image-rendering:pixelated}
+.boot #cardTaps img{width:min(62vw,440px)}
+.boot #cardLab img{width:min(34vw,190px)}
+.boot .bootCard span{font:400 clamp(13px,1.5vw,17px) var(--mono);color:var(--dim);letter-spacing:.14em}
+/* Friends list: the people making the show, shown as the other players online. */
+.status .netrow{color:#d6dccb;font-size:.85em}
+.status .netrow .net{font-size:1em}
+.status .buddyBtn{pointer-events:auto;background:none;border:0;padding:0;font:inherit;color:var(--lime);text-shadow:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.status .buddyBtn:hover,.status .buddyBtn[aria-expanded=true]{color:#c6ff9e}
+.buddies{order:-1;position:relative;pointer-events:auto;margin-bottom:10px;min-width:min(330px,calc(100vw - 32px));box-sizing:border-box;background:rgba(14,26,18,.94);color:var(--ink);text-shadow:none;font:400 15px/1.5 var(--mono);border:3px solid #0a120d;box-shadow:inset 0 0 0 2px #5f7f4e,inset 0 0 0 4px #0a120d,4px 4px 0 rgba(0,0,0,.35);padding:22px 18px 12px}
+.buddies[hidden]{display:none}
+.buddies .name{position:absolute;left:12px;top:-15px;background:var(--lime);color:#0a120d;border:3px solid #0a120d;padding:0 10px;font:600 14px/1.5 var(--mono)}
+.buddies ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:auto auto;gap:3px 22px}
+.buddies li{display:contents}
+.buddies li b{font-weight:600;white-space:nowrap}
+.buddies li i{font-style:normal;color:var(--dim);white-space:nowrap}
+.buddies li.here b{color:var(--lime)}
+.buddies .sep{grid-column:1/-1;height:1px;background:var(--line);margin:4px 0}
+.buddies footer{margin-top:10px;padding-top:7px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+@media (max-width:600px){.buddies{font-size:14px}.buddies ul{gap:2px 14px}}
 
 /* First appearance: the HUD comes in after the power-on screen, in steps like a game menu */
 .intro .title h1,.intro .title p,.intro .status,.intro .tools button,.intro .place{opacity:0}
@@ -137,6 +160,8 @@ body:has(.bubble.on) .tag{visibility:hidden}
  <canvas id="bootPad" width="192" height="144" aria-hidden="true"></canvas>
  <div class="bootTitle" aria-hidden="true"><b>FROG GIRL</b><i>a new musical</i></div>
  <button id="bootGo" class="bootGo" type="button">press any button</button>
+ <div class="bootCard" id="cardTaps"><img src="logos/taps.png" alt="TAPS, Stanford Department of Theater and Performance Studies"><span>developmental stage</span></div>
+ <div class="bootCard" id="cardLab"><img src="logos/theaterlab.png" alt="TheaterLab"><span>mainstage</span></div>
  <canvas id="bootDis" aria-hidden="true"></canvas>
 </div>
 <script>
@@ -151,7 +176,9 @@ body:has(.bubble.on) .tag{visibility:hidden}
  const B=window.__boot={done:false,started:false};
  const cv=document.getElementById('bootPad'),cx=cv.getContext('2d'),W=192,H=144,img=cx.createImageData(W,H),px=new Uint32Array(img.data.buffer);
  const go=document.getElementById('bootGo');go.focus({preventScroll:true});
- const LAND=1.9,STAMP=2.55,LEAVE=4.6,DIS=1.0; // seconds after the press
+ const PRE=3.1,LAND=1.9,STAMP=2.55,LEAVE=4.6,DIS=1.0; // PRE: the two stage cards; the rest counts from when the lily pad starts
+ const cards=[[document.getElementById('cardTaps'),.15,1.35],[document.getElementById('cardLab'),1.65,2.85]];
+ for(const c of cards)c[0].querySelector('img').decode?.().catch(()=>{});
  const N=13,notch=.62,wedges=[];
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(let i=0;i<N;i++){
@@ -214,11 +241,14 @@ body:has(.bubble.on) .tag{visibility:hidden}
  function sound(){
   try{ac=window.__bootAC=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}
   master=ac.createGain();master.connect(ac.destination);
-  const t0=ac.currentTime+.05,out=ac.createGain();out.gain.value=.6;out.connect(master);
+  const tc=ac.currentTime+.05,t0=tc+PRE,out=ac.createGain();out.gain.value=.6;out.connect(master);
   const dl=ac.createDelay(),fb=ac.createGain(),lp=ac.createBiquadFilter(),wet=ac.createGain();dl.delayTime.value=.27;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.7;
   out.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(master);
   const noise=(dur)=>{const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;return s};
   const L=t0+LAND,S=t0+STAMP,X=t0+LEAVE;
+  // a soft two-note sign for each stage card
+  [[tc+cards[0][1],[587.33,880]],[tc+cards[1][1],[659.25,987.77]]].forEach(([at,ns])=>ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;o.connect(g).connect(out);
+   const a=at+i*.11;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.09,a+.015);g.gain.exponentialRampToValueAtTime(.0001,a+1.3);o.start(a);o.stop(a+1.4)}));
   // rumble that builds in the dark
   {const n=noise(LAND+.3),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.setValueAtTime(90,t0);f.frequency.exponentialRampToValueAtTime(260,L);n.connect(f).connect(g).connect(out);
    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.5,L-.05);g.gain.linearRampToValueAtTime(0,L+.02);n.start(t0);n.stop(L+.1)}
@@ -251,7 +281,7 @@ body:has(.bubble.on) .tag{visibility:hidden}
  }
  function loop(now){
   if(leaving){const u=(now-leaving)/1000/DIS;dissolve(u);if(u>=1.05){el.remove();return}raf=requestAnimationFrame(loop);return}
-  const t=(now-start)/1000;frame(Math.min(t,LAND+2.2));
+  const raw=(now-start)/1000,t=raw-PRE;for(const [c,a,b] of cards)c.classList.toggle('show',raw>a&&raw<b);frame(Math.min(t,LAND+2.2));
   if(t>STAMP)el.classList.add('named');
   if(t>LEAVE&&window.__sceneReady)handOff();
   raf=requestAnimationFrame(loop)
@@ -271,7 +301,15 @@ body:has(.bubble.on) .tag{visibility:hidden}
  <div class="pie" id="pie" role="menu" aria-label="Actions"></div>
  <div class="cue" id="cue" aria-hidden="true"><span id="cueL"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='hi' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='lo' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span><span id="cueR"><svg viewBox='0 0 22 32'><rect x='1' y='1' width='20' height='30' rx='10' fill='#e9eadf' stroke='#0a120d' stroke-width='2'/><path class='lo' d='M10 2.2A8.8 8.8 0 0 0 2.2 11V14H10z'/><path class='hi' d='M12 2.2A8.8 8.8 0 0 1 19.8 11V14H12z'/><path d='M2 14H20M11 2V14' stroke='#0a120d' stroke-width='1.6'/></svg><b></b></span></div>
  <div class="tag" id="tag1" aria-hidden="true">frog_girl</div><div class="tag" id="tag2" aria-hidden="true">fish_boy</div>
- <div class="status"><span class="hint" id="hint" aria-live="polite"></span><span class="net" id="net">2 players on this lot</span></div>
+ <div class="status"><span class="hint" id="hint" aria-live="polite"></span><div class="buddies" id="buddies" hidden role="dialog" aria-label="Players online"><span class="name">players online · 8</span><ul>
+  <li class="here"><b>frog_girl</b><i>on this lot</i></li><li class="here"><b>fish_boy</b><i>on this lot</i></li><li class="sep"></li>
+  <li><b>Da-Hee Kim</b><i>director</i></li>
+  <li><b>Lana Tleimat</b><i>co-creator · book</i></li>
+  <li><b>Sebastian Blue</b><i>co-creator · music and lyrics</i></li>
+  <li><b>Emily Saletan</b><i>music and lyrics</i></li>
+  <li><b>Crystal Peng</b><i>producer</i></li>
+  <li><b>Nic Chesterman</b><i>producer</i></li>
+ </ul><footer>TAPS developmental stage · TheaterLab mainstage</footer></div><span class="netrow"><span class="net" id="net">2 players on this lot</span> · <button class="buddyBtn" id="buddyBtn" type="button" aria-expanded="false" aria-controls="buddies">6 friends online</button></span></div>
  <div class="tools">
   <button id="soundBtn" aria-pressed="true" aria-label="Meadow sounds" title="Meadow sounds"><svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12h6l9-7v22l-9-7H4z" fill="currentColor"/><path id="w1" d="M25 11c2 3 2 7 0 10"/><path id="w2" d="M30 7c4 5 4 13 0 18"/></svg></button>
   <span class="sep" aria-hidden="true"></span>
@@ -1224,6 +1262,12 @@ function showPage(){
 }
 // Corner status, the way an online game shows its lot: who's here, and who is typing right now.
 const netEl=document.getElementById('net');
+// The friends list opens from the corner and closes on a second press, Escape, or a click anywhere else.
+const buddyBtn=document.getElementById('buddyBtn'),buddies=document.getElementById('buddies');
+function setBuddies(on){if(on===!buddies.hidden)return;buddies.hidden=!on;buddyBtn.setAttribute('aria-expanded',on);on?SFX.page():SFX.close()}
+buddyBtn.addEventListener('click',e=>{e.stopPropagation();setBuddies(buddies.hidden)});
+addEventListener('pointerdown',e=>{if(!buddies.hidden&&!e.target.closest('#buddies,#buddyBtn'))setBuddies(false)},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!buddies.hidden){setBuddies(false);buddyBtn.focus();e.stopPropagation();e.preventDefault()}},true);
 function setNet(t){netEl.textContent=t||'2 players on this lot'}
 function finishType(){clearInterval(typing);typing=null;bubble.classList.add('ready');setNet()}
 function step(d){
