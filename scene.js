@@ -167,6 +167,47 @@ function bakeGrass(){
  }
 }
 bakeGrass();
+// Places: the same fence, different ground. Each bake rewrites the world tile, the puddle map and the grass blades.
+let place='yard',seaSide=0;
+function bakePlace(kind){
+ place=kind;blades.length=0;pud.fill(0);
+ if(kind==='yard'||kind==='pond'){bakeGrass();
+  if(kind==='pond'){ // a darker, wetter meadow: puddles grow into a pond on her side, reeds everywhere
+   seed=991;for(let j=0;j<1024;j++)for(let i=0;i<1024;i++){const u=(i-512)/70,v=(j-512)/70,k=(j<<10)+i;
+    const pond=clamp((1.1-Math.hypot((u+2.6)*.8,v*.55)-.25*noise(u*1.7+3,v*1.7))*3)*clamp((-u-.7)*3);
+    const c=tile[k];let r=(c&255)*.78,g=(c>>8&255)*.86,b=(c>>16&255)*.9;
+    if(pond>0){const glint=max(0,noise(u*9,v*1.4)-.6)*3;r+=(40+glint*60-r)*pond;g+=(70+glint*60-g)*pond;b+=(96+glint*60-b)*pond;pud[k]=max(pud[k],pond*255|0)}
+    tile[k]=col(r,g,b)}
+   for(let n=0;n<16000;n++){const u=rnd()*14.62857-7.314285,v=rnd()*14.62857-7.314285,w=wetAtW(u,v);if(w<8||w>140)continue;for(let k=0;k<3;k++)blades.push([u+(rnd()-.5)*.05,v+(rnd()-.5)*.05,.08+rnd()*.14,(rnd()-.5)*.4,.55+.4*rnd(),u*3+v])}
+  }
+ }else{
+  seed=kind==='dmv'?5101:kind==='beach'?7207:3303;
+  for(let j=0;j<1024;j++)for(let i=0;i<1024;i++){
+   const u=(i-512)/70,v=(j-512)/70,k=(j<<10)+i,n=noise(u*3.1+7,v*2.9),g=(rnd()+rnd()-1);let r,gg,b;
+   if(kind==='dmv'){ // institutional linoleum: cream and teal squares, dark grout, scuffs where the line stands
+    const tu=floor(u/.5),tv=floor(v/.5),fu=u/.5-tu,fv=v/.5-tv,odd=(tu+tv)&1,grout=min(fu,fv,1-fu,1-fv)<.035;
+    r=odd?96:206;gg=odd?150:200;b=odd?146:176;const scuff=noise(u*1.3+40,v*.9)*(abs(u)<1.4?1:.4);
+    r=r*(1-.18*scuff)+g*6;gg=gg*(1-.16*scuff)+g*6;b=b*(1-.14*scuff)+g*6;if(grout){r*=.55;gg*=.55;b*=.55}
+   }else if(kind==='beach'){ // sand with wind ripples, darker and wetter toward the far edges where the sea comes in
+    const rip=.5+.5*sin(u*14+v*4+n*6),wet=clamp((abs(u)-2.2)*.7);
+    r=214-rip*16+g*10-wet*70;gg=190-rip*14+g*9-wet*60;b=142-rip*10+g*7-wet*36;
+    const shell=lut[(i*7+j*13)&65535]>.9985;if(shell){r=240;gg=228;b=214}
+   }else{ // the town square: worn pavers in a running bond, moss in the joints
+    const row=floor(v/.36),off=(row&1)*.3,cu=floor((u+off)/.6),fu=(u+off)/.6-cu,fv=v/.36-row,joint=min(fu,1-fu)<.04||min(fv,1-fv)<.06;
+    const tone=lut[((cu*31+row*17)&65535)]*.18;r=150+tone*120+g*8;gg=140+tone*100+g*8;b=128+tone*80+g*7;
+    if(joint){r=82;gg=96+n*30;b=60}
+    const puddle=clamp((noise(u*.5+11,v*.5+3)-.7)*8)*clamp((abs(u)-.9)*2);if(puddle>0){r+=(70-r)*puddle;gg+=(84-gg)*puddle;b+=(110-b)*puddle;pud[k]=puddle*255|0}
+   }
+   tile[k]=col(r,gg,b)
+  }
+  const tufts=kind==='beach'?5000:kind==='square'?3000:0;
+  for(let n=0;n<tufts;n++){const u=rnd()*14.62857-7.314285,v=rnd()*14.62857-7.314285;
+   if(kind==='beach'&&(abs(u)>1.9||noise(u*1.4,v*1.4)<.6))continue;
+   if(kind==='square'&&noise(u*2+5,v*2)<.68)continue;
+   blades.push([u,v,.03+rnd()*.07,(rnd()-.5)*.6,.6+.5*rnd(),u*2+v*2.8])}
+ }
+ if(still)still.key=null
+}
 const wetAtW=(u,v)=>pud[((Math.round(v*70+512)&1023)<<10)+(Math.round(u*70+512)&1023)];
 function floorAt(x,y){
  const a=(x-mid)/S,b=(y-Y)/(S*tilt);
@@ -233,8 +274,8 @@ function stillGround(){
 }
 function liveGround(t){
  // Around each player (their contact shade and their cast shadow).
- for(let n=0;n<2;n++){
-  const p=players[n],[px,py]=screen(p.u,p.v,0),R=.62*S,cb=castBox[n+1];
+ for(let n=0;n<2+npcs.length;n++){
+  const p=n<2?players[n]:npcs[n-2];if(p.hidden)continue;const [px,py]=screen(p.u,p.v,0),R=.62*S,cb=castBox[n<2?n+1:p.aid];
   const x0=max(0,floor(min(px-R,cb[0])-1)),x1=min(W-1,Math.ceil(max(px+R,cb[2])+1));
   const y0=max(0,floor(min(py-R*tilt,cb[1])-1)),y1=min(H-1,Math.ceil(max(py+R*tilt,cb[3])+1));
   for(let y=y0;y<=y1;y++)for(let x=x0,i=y*W+x;x<=x1;x++,i++)if(depth[i]===-Infinity)groundPixel(i,x,y,t)
@@ -337,6 +378,7 @@ function advance(dt){
   const wet=girl&&!a.target&&a.speed<.05&&a.wave<=0&&!a.act&&!a.next&&wetAtW(a.u,a.v)>110;
   a.dance+=clamp(dt*3)*((wet?1:0)-a.dance)
  }
+ npcStep(dt);
  {
   const k=1-Math.exp(-3.7*dt);
   centerU+=((players[0].u+players[1].u)*.5-centerU)*k;
@@ -363,7 +405,7 @@ function camera(){
 function hit(x,y){
  let X=Math.round(x),Y=Math.round(y);
  if(X<0||X>=W||Y<0||Y>=H)return 0;
- let id=actorsId[X+Y*W];if(id)return id;
+ let id=actorsId[X+Y*W];if(id&&id<3)return id;id=0;
  let best=1e9;
  for(const p of players){
   let [a,b]=screen(p.u,p.v,0),d=Math.hypot(max(0,abs(x-a)-S*.15),max(0,b-y-1.78*S,y-b));
@@ -377,6 +419,7 @@ function goal(x,y){
 }
 function click(x,y){
  let id=hit(x,y);hover=null;
+ if(!id&&!selected){const n=npcAt(x,y);if(n){lastNpc=n;return 'npc'}}
  if(id){
   // Select one neighbour, then click the other: they turn to each other and wave.
   if(selected&&selected!==id){for(const p of players){stopAct(p);p.target=null;p.wave=WAVE}selected=0;return 'wave'}
@@ -463,6 +506,57 @@ function drawMesh(q){
    const A=point(w[a],w[a+1],w[a+2],l,Tc[I[i]*2],Tc[I[i]*2+1]),B=point(w[b],w[b+1],w[b+2],l,Tc[I[i+1]*2],Tc[I[i+1]*2+1]),C=point(w[c],w[c+1],w[c+2],l,Tc[I[i+2]*2],Tc[I[i+2]*2+1]);
    tri(A,B,C,g.tex)}
  }
+}
+// Townspeople: Sims bodies (adult female or male) built from Create-a-Sim parts, on the same skeleton and clips as Fish Boy.
+const npcs=[];let lastNpc=null;
+function addNpc(d){
+ const parts=d.parts.map(([count,b64])=>{const raw=unpack(b64);return {count,vs:new Int16Array(raw.buffer,0,count*10),idx:new Uint16Array(raw.buffer,count*20),paint:Array.from({length:count},()=>new Float32Array(9))}});
+ const n=Object.assign({u:0,v:0,heading:0,speed:0,step:0,blend:0,target:null,act:null,size:1,seed:Math.random(),look:0,hidden:false},d,{parts});
+ n.aid=10+npcs.length;castBox[n.aid]=[1e9,1e9,-1e9,-1e9];npcs.push(n);return n
+}
+function npcStep(dt){
+ for(const n of npcs){if(n.hidden)continue;
+  let face=n.heading,dist=0;
+  if(n.target){const x=n.target[0]-n.u,y=n.target[1]-n.v;dist=Math.hypot(x,y);face=Math.atan2(y,x)}
+  else if(n.look){const p=players[n.look-1];face=Math.atan2(p.v-n.v,p.u-n.u)}
+  else if(n.face!=null)face=n.face;
+  const e=angular(face-n.heading);n.heading+=Math.sign(e)*min(abs(e),dt*(n.target?5:2.4));
+  const want=n.target?min(n.pace||.9,sqrt(5*dist))*clamp(1-abs(e)/1.3):0;n.speed+=max(-4*dt,min(4*dt,want-n.speed));
+  const tr=min(dist,dt*n.speed);
+  if(n.target){n.u+=tr*cos(face);n.v+=tr*sin(face);n.step+=tr/(n.body==='fa'?1.2:1.3);if(dist-tr<.01){n.target=null;n.speed=0}}
+  n.blend+=clamp(dt*9)*(clamp(n.speed*1.2)-n.blend);
+  if(n.act){n.act.t+=dt;if(n.act.t>n.act.dur)n.act=null}
+ }
+}
+function drawNpc(n){
+ activeId=n.aid;const fa=n.body==='fa',sx=fa?'fa':'ma';
+ const clip=clips[sx],nn=clip.length/492,ph=((clock*.33+n.seed*7)%1)*nn,i=floor(ph),w=ph-i;
+ for(let k=0;k<492;k++)mat[k]=(clip[i*492+k]*(1-w)+clip[((i+1)%nn)*492+k]*w)/6000;
+ const am=smooth(n.blend);
+ if(am>0){const wk=clips['walk'+sx],L=wk.length/492,st=(n.step%1)*L,f=floor(st),fr=st-f;for(let j=0;j<492;j++){const v=(wk[f*492+j]*(1-fr)+wk[((f+1)%L)*492+j]*fr)/6000;mat[j]+=(v-mat[j])*am}}
+ if(n.act&&n.act.t>0&&ACTS[n.act.k]){const A=ACTS[n.act.k],c=clips[n.act.k+sx],L=c.length/492;let q=n.act.t*A.fps;q=A.loop?q%L:min(q,L-1);
+  const i0=floor(q),fr=q-i0,i1=A.loop?(i0+1)%L:min(i0+1,L-1),aw=smooth(clamp(min(n.act.t/.3,(n.act.dur-n.act.t)/.3)));
+  for(let j=0;j<492;j++){const v=(c[i0*492+j]*(1-fr)+c[i1*492+j]*fr)/6000;mat[j]+=(v-mat[j])*aw}}
+ const size=n.size*(fa?.93:1),turn=cos(n.heading),side=sin(n.heading),tex=n.tex;
+ for(const P of n.parts){const vs=P.vs,paint=P.paint;
+  for(let j=0,m=0;j<P.count;j++,m+=10){
+   const x=vs[m]/4096,y=vs[m+1]/4096,z=vs[m+2]/4096,nx=vs[m+5]/127,ny=vs[m+6]/127,nz=vs[m+7]/127,k=12*vs[m+8];
+   const f=-(x*mat[k+8]+y*mat[k+9]+z*mat[k+10]+mat[k+11]),l=x*mat[k]+y*mat[k+1]+z*mat[k+2]+mat[k+3];let h=x*mat[k+4]+y*mat[k+5]+z*mat[k+6]+mat[k+7];
+   const nf=-(nx*mat[k+8]+ny*mat[k+9]+nz*mat[k+10]),nl=nx*mat[k]+ny*mat[k+1]+nz*mat[k+2],nh=nx*mat[k+4]+ny*mat[k+5]+nz*mat[k+6];
+   const u=n.u+(f*turn-l*side)*size,v=n.v+(f*side+l*turn)*size,X=u*ca-v*sa,D=u*sa+v*ca;h*=size;
+   const p=paint[j];p[0]=mid+X*S;p[1]=Y+S*(D*tilt-h*lift);p[2]=D*lift+h*tilt;
+   const nu=turn*nf-side*nl,nv=side*nf+turn*nl;
+   p[3]=(shadeLight(nu*ca-nv*sa,nu*sa+nv*ca,nh)+.126)*(.82+.18*clamp(h*2));p[4]=vs[m+3]/4096;p[5]=vs[m+4]/4096;p[6]=p[0]+S*h*shadowX;p[7]=Y+S*tilt*(D+shadowY*h)
+  }
+  const I=P.idx;for(let q=0;q<I.length;q+=3){const a=paint[I[q]],b=paint[I[q+1]],c=paint[I[q+2]];tri(a,b,c,tex);tri(a,b,c,tex,1)}
+ }
+ activeId=0
+}
+function npcAt(x,y){
+ const X=Math.round(x),Yy=Math.round(y);if(X<0||X>=W||Yy<0||Yy>=H)return null;
+ const id=actorsId[X+Yy*W];if(id>=10)return npcs[id-10];
+ for(const n of npcs){if(n.hidden)continue;const [a,b]=screen(n.u,n.v,0);if(abs(x-a)<S*.16&&y<b&&y>b-1.7*S*n.size)return n}
+ return null
 }
 function paintOrders(){
  for(const m of marks)ring(m[0],m[1],m[2]?.2:.15,m[2]?0xff5af28e:0xffdfeae9,m[2]?1.5:1);
@@ -602,7 +696,7 @@ function frame(dt=0){
  }else{rgba.set(still.rgba);depth.set(still.depth);shadow.set(still.shadow)}
  actorsId.fill(0);
  for(const b of castBox)if(b){b[0]=b[1]=1e9;b[2]=b[3]=-1e9}
- person(true,clock/8);person(false,clock/8);
+ person(true,clock/8);person(false,clock/8);for(const n of npcs)if(!n.hidden)drawNpc(n);
  liveGround(clock/8);drawFlood(clock);drawProps();paintOrders();drawSplashes();drawRain(dt);
  for(let y=0;y<H;y++)for(let x=0,i=y*W;x<W;x++,i++){
   // Late afternoon: warm the daylight palette slightly, light vignette.
@@ -613,7 +707,7 @@ function frame(dt=0){
  return rgba
 }
 return {configure,frame,replaceAtlas(atlas){T.atlas=atlas},click,hit,screen,floorAt,players,reset,marks,goals,props,get clock(){return clock},setGrade(a){for(let i=0;i<6;i++)gradeTo[i]=a[i]},setFlood(f,now){floodTo=f;if(now)flood=f},get flood(){return flood},setRain(r){rainTo=r},
- get lands(){return lands},wet(u,v){return wetAtW(u,v)},
+ get lands(){return lands},npcs,addNpc,npcAt,get lastNpc(){return lastNpc},setPlace(k){bakePlace(k)},get place(){return place},wet(u,v){return wetAtW(u,v)},
  go(id,u,v){const a=players[id-1];stopAct(a);a.target=[id===1?min(-.37,u):max(.37,u),v];a.wave=0;selected=0;hover=null},
  hover(x,y){hover=selected&&x!=null?[x,y]:null},
  get selected(){return selected},
@@ -663,7 +757,7 @@ function position(e){
  return [(e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height]
 }
 function cursor(x,y){
- canvas.style.cursor=world.hit(x,y)?'pointer':world.selected?'crosshair':'default'
+ canvas.style.cursor=(world.hit(x,y)||world.npcAt(x,y))?'pointer':world.selected?'crosshair':'default'
 }
 // A continuous orbit, with camera magnification integrated once per frame.
 let zoomLog=0,anchor=null;
@@ -720,7 +814,7 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')setTimeout(()=>{const [x,y]=position(e);cueAt(e.clientX,e.clientY,world.hit(x,y)||0)},30)});
 canvas.addEventListener('pointerleave',()=>{pointer=null;hoverWho=0;cueEl.classList.remove('on');world.hover(null);dirty=true});
 // Right-click someone (or hold a finger on them) for their moves.
-canvas.addEventListener('contextmenu',e=>{e.preventDefault();const [x,y]=position(e),id=world.hit(x,y);if(id){world.cancel();openPie(id);SFX.select()}else closePie()});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();const [x,y]=position(e),id=world.hit(x,y);if(!id){const n=world.npcAt(x,y);if(n&&window.__gameEvent){window.__gameEvent('npc',{n});return}}if(id){world.cancel();openPie(id);SFX.select()}else closePie()});
 let holdT=0,holdAt=null;
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;clearTimeout(holdT);holdAt=[e.clientX,e.clientY];const [x,y]=position(e),id=world.hit(x,y);
  if(id)holdT=setTimeout(()=>{world.cancel();openPie(id);SFX.select();blockedUntil=performance.now()+600},480)});
@@ -728,7 +822,7 @@ canvas.addEventListener('pointermove',e=>{if(holdAt&&Math.hypot(e.clientX-holdAt
 canvas.addEventListener('pointerup',()=>{clearTimeout(holdT);holdAt=null});
 canvas.addEventListener('click',e=>{
  if(pinch||performance.now()<blockedUntil)return;
- const [x,y]=position(e),action=world.click(x,y);window.__sfx&&window.__sfx(action);if(action==='wave'&&window.__gameEvent)window.__gameEvent('act',{who:0,k:'wave',soc:true});
+ const [x,y]=position(e),action=world.click(x,y);if(action==='npc'){window.__gameEvent&&window.__gameEvent('npc',{n:world.lastNpc});return}window.__sfx&&window.__sfx(action);if(action==='wave'&&window.__gameEvent)window.__gameEvent('act',{who:0,k:'wave',soc:true});
  closePie();
  if((action==='walk'||action==='wave')&&paused){last=0;paused=false}
  cursor(x,y);draw()
@@ -841,7 +935,7 @@ function findGrains(b){
 // varies grain and length by letter and position, and barely moves in pitch;
 // Frog Girl uses them all, with a wider range and a slow rise and fall across the line.
 const GRAIN_VOICE={1:{rate:1,range:.06,lilt:.1,pool:[0,16],vol:.22},2:{rate:.88,range:.02,lilt:.03,pool:[0,21],vol:.24,cut:1,vars:[1,.95,1.04,.97,1.06,.94,1.02]}};
-const spoken={1:0,2:0};
+const spoken={1:0,2:0},maleV=new Set();
 // Light radio filter on both voices: thin the lows, roll off the top, small presence bump.
 let voiceBus=null;
 function voiceOut(){
@@ -850,7 +944,7 @@ function voiceOut(){
  lp.type='lowpass';lp.frequency.value=3400;lp.Q.value=.9;hp.connect(pk).connect(lp).connect(uiOut);return voiceBus=hp
 }
 function speak(who,ch,ask){
- const VG=who===2&&voiceGrains2?voiceGrains2:voiceGrains;
+ const VG=(who===2||maleV.has(who))&&voiceGrains2?voiceGrains2:voiceGrains;
  if(VG&&VG.list.length){try{
   const ac=getAC(),t=ac.currentTime+.003,G=GRAIN_VOICE[who],n=spoken[who]++,hv=hash(ch.toLowerCase()+who+(G.cut?n%5:'')),pool=VG.list.slice(G.pool[0],G.pool[1]).length?VG.list.slice(G.pool[0],G.pool[1]):VG.list;const gi=hv%pool.length;let [st,len]=pool[gi];const pv=G.vars?G.vars[(gi+(n>>3))%G.vars.length]:1;if(G.cut){const c=.65+.35*((hv>>>5)%8)/7;st+=len*(1-c)*.4;len*=c}
   if(lastVoice){lastVoice.gain.cancelScheduledValues(t);lastVoice.gain.setTargetAtTime(0,t,.008)}
@@ -976,7 +1070,7 @@ let story=null;const NAMES=['','Frog Girl','Fish Boy','Life Simulator Online'],c
 function showPage(){
  const last=pg===pages.length-1;
  bubble.classList.remove('ready');
- const spk=story?story.who:SPOTS[cur][2];bubble.classList.toggle('sys',spk===3);
+ const spk=story?story.who:SPOTS[cur][2];bubble.classList.toggle('sys',spk===3);bubble.classList.toggle('npc',spk>=10);bubble.classList.toggle('inner',spk>=4&&spk<10);
  bubble.innerHTML=`<span class="name">${NAMES[spk]} <i>· ${title}</i></span><button class="x" aria-label="Close">×</button><div class="txt">${pages[pg]}</div><footer><span>${pages.length>1?pg+1+' / '+pages.length:''}</span><span class="go">${(touch?'tap':'click or space')+(last?' to close ':' to continue ')}${last?'■':'▼'}</span></footer>`;
  bubble.querySelector('.x').onclick=e=>{e.stopPropagation();SFX.close();const i=cur;closeRead();pins[i]?.focus()};
  // type the page out character by character
@@ -1138,7 +1232,7 @@ else try{applySound()}catch(e){}
 function say(who,head,lines,done){closePie();if(bubble.classList.contains('on'))hideBox();pending=-1;cur=-1;story={who,done};title=head;pages=lines;pg=0;
  bubble.classList.add('on');placesEl.classList.add('talk');showPage();bubble.focus({preventScroll:true});if(paused){paused=false;last=0}}
 function setSigns(on){menuOn=on;placesEl.classList.toggle('on',on);syncMarks();dirty=true}
-window.__game={world,SFX,blip,chatter,say,setSigns,getAC,loadBuf,canvas,get uiOut(){return uiOut},get soundOn(){return soundOn},
+window.__game={world,SFX,blip,chatter,say,setSigns,getAC,loadBuf,canvas,NAMES,VOICES,GRAIN_VOICE,voice(id,name,male,g,v){NAMES[id]=name;spoken[id]=0;if(male)maleV.add(id);GRAIN_VOICE[id]=g;VOICES[id]=v},get uiOut(){return uiOut},get soundOn(){return soundOn},
  wake(){if(paused){paused=false;last=0}},closePie,get reading(){return bubble.classList.contains('on')||packetOn||teamOn},get busy(){return !!story||pending>=0},
  refreshPie(){if(pieWho)buildPie()},setNet};
 dispatchEvent(new Event('gameapi'));
