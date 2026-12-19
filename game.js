@@ -1020,8 +1020,15 @@ function setOn(on){
  for(const d of decor)d.hidden=!on||here!=='yard';
  draw()
 }
+// the game is a secret: type f-r-o-g to unlock it (or open the page with ?frog), type it again to hide it all
+const UNLK='fgfb.game';let unlocked=false;try{unlocked=localStorage.getItem(UNLK)==='1'||/[?&]frog\b/.test(location.search);if(unlocked)localStorage.setItem(UNLK,'1')}catch(e){}
+btn.hidden=!unlocked;let typed='';if(!unlocked&&st.on){st.on=false;save()}
+function setUnlocked(u){unlocked=u;try{u?localStorage.setItem(UNLK,'1'):localStorage.removeItem(UNLK)}catch(e){}btn.hidden=!u;
+ if(u){G.blip([392,494,587,784],{type:'triangle',gap:.09,dur:.12,vol:.05});setOn(true)}else{if(st.on)setOn(false);G.blip([587,494,392],{type:'triangle',gap:.09,dur:.12,vol:.04})}}
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.key.length!==1)return;if(e.target.closest&&e.target.closest('input,textarea'))return;if(G.reading||inStory||!choiceEl.hidden)return;
+ typed=(typed+e.key.toLowerCase()).slice(-4);if(typed==='frog'){typed='';setUnlocked(!unlocked)}});
 btn.addEventListener('click',e=>{e.stopPropagation();if(inStory&&st.on)return;setOn(!st.on)});
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key.toLowerCase()==='q'&&!G.reading&&!inStory&&choiceEl.hidden){e.preventDefault();setOn(!st.on)}});
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;if(e.target.closest&&e.target.closest('input,textarea'))return;if(unlocked&&e.key.toLowerCase()==='q'&&!G.reading&&!inStory&&choiceEl.hidden){e.preventDefault();setOn(!st.on)}});
 loadAssets().then(()=>{if(st.on)setOn(true)});
 draw();
 // for testing in the console: __quest.jump(n) starts quest n (0-based)
