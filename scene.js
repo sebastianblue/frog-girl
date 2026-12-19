@@ -397,9 +397,76 @@ function ring(u,v,r,color,thickness){
   if(dist<thickness+.65)rgba[k]=dist<thickness?color:0xff163725
  }
 }
-const marks=[];
+const marks=[],goals=[],props=[];
+// Game mode atmosphere: a colour grade that eases toward a target, flood water that rises from the far edges toward the fence, and rain.
+const grade=[.9,.88,.8,16,12,22],gradeTo=grade.slice();let flood=0,floodTo=0,rain=0,rainTo=0;const drops2=[];
+function weather(dt){
+ const k=1-Math.exp(-dt*.7);for(let i=0;i<6;i++)grade[i]+=(gradeTo[i]-grade[i])*k;
+ flood+=Math.sign(floodTo-flood)*min(abs(floodTo-flood),dt*.035);rain+=(rainTo-rain)*(1-Math.exp(-dt*.8));
+}
+function drawFlood(t){
+ if(flood<.003)return;
+ const edge=4.4-flood*3.9,du=ca/S,dv=-sa/S;
+ for(let y=0;y<H;y++){let [u,v]=floorAt(0,y);
+  for(let x=0,i=y*W;x<W;x++,i++,u+=du,v+=dv){
+   if(depth[i]!==-Infinity)continue;const d=abs(u)-edge;if(d<-.08)continue;
+   const a=clamp((d+.08)/.16),w=.5+.5*sin(u*9+v*3.1+t*TAU*1.3)*sin(v*7.3-u*2+t*TAU*.9),foam=d<.05?clamp(1-abs(d-.0)/.06)*.6:0;
+   const c=rgba[i],r=(c&255),g=c>>8&255,b=c>>16&255;
+   const R=58+w*26+foam*150,Gg=86+w*28+foam*140,B=104+w*30+foam*120;
+   rgba[i]=col(r+(R-r)*a*.88,g+(Gg-g)*a*.88,b+(B-b)*a*.88)
+  }
+ }
+ for(const p of players){if(abs(p.u)>edge-.02)ring(p.u,p.v,.2+.04*sin(t*TAU*3+p.id),0xffd8cbb4,.8)}
+}
+function drawRain(dt){
+ if(rain<.01){drops2.length=0;return}
+ const n=Math.round(rain*W*H/900);while(drops2.length<n)drops2.push([Math.random()*W,Math.random()*H,.6+Math.random()*.6]);drops2.length=n;
+ const L=max(4,H*.022);
+ for(const d of drops2){d[1]+=dt*H*1.25*d[2];d[0]-=dt*H*.22*d[2];if(d[1]>H){d[1]-=H+L;d[0]=Math.random()*W*1.2}if(d[0]<0)d[0]+=W;
+  for(let j=0;j<L*d[2];j++){const X=Math.round(d[0]+j*.18),Yy=Math.round(d[1]+j);if(X<0||X>=W||Yy<0||Yy>=H)continue;const k=X+Yy*W,c=rgba[k];rgba[k]=col((c&255)*.7+60,(c>>8&255)*.7+66,(c>>16&255)*.7+78)}}
+}
+// Game mode: things in the yard. A prop is a pixel sprite standing at (u,v,h) and/or a few solid boxes, with a soft contact shadow.
+const solids={},solid=c=>solids[c]||(solids[c]={w:1,h:1,d:[c]});
+function box(u,v,h0,su,sv,sz,c){
+ const x0=u-su/2,x1=u+su/2,y0=v-sv/2,y1=v+sv/2,h1=h0+sz,t=solid(c);
+ const F=[[[x0,y0,h1],[x1,y0,h1],[x1,y1,h1],[x0,y1,h1],0,0,1],[[x1,y0,h0],[x1,y1,h0],[x1,y1,h1],[x1,y0,h1],1,0,0],[[x0,y1,h0],[x0,y0,h0],[x0,y0,h1],[x0,y1,h1],-1,0,0],
+  [[x1,y1,h0],[x0,y1,h0],[x0,y1,h1],[x1,y1,h1],0,1,0],[[x0,y0,h0],[x1,y0,h0],[x1,y0,h1],[x0,y0,h1],0,-1,0]];
+ for(const [a,b,cc,d,nx,ny,nz] of F){const l=shadeLight(nx*ca-ny*sa,nx*sa+ny*ca,nz)*(nz?1.04:.92),P=q=>point(q[0],q[1],q[2],l,.5,.5);const A=P(a),B=P(b),C=P(cc),D=P(d);tri(A,B,C,t);tri(A,C,D,t)}
+}
+function sprite(u,v,h,img,size,flip){
+ const [x,y,z]=screen(u,v,h),px=S*size/img.w,w=img.w*px,hh=img.h*px,x0=x-w/2,y0=y-hh,zz=z+.03;
+ for(let j=max(0,Math.ceil(y0));j<min(H,y);j++){const ty=floor((j-y0)/px);if(ty<0||ty>=img.h)continue;
+  for(let i=max(0,Math.ceil(x0));i<min(W,x0+w);i++){let tx=floor((i-x0)/px);if(tx<0||tx>=img.w)continue;if(flip)tx=img.w-1-tx;
+   const c=img.d[ty*img.w+tx];if((c>>>24)<128)continue;const k=i+j*W;if(zz<depth[k])continue;depth[k]=zz;rgba[k]=c}}
+}
+function drawProps(){
+ for(const q of props){if(q.hidden||!q.sh||q.h>.6)continue;
+  const [x,y]=screen(q.u,q.v,0),R=S*q.sh,Rt=R*tilt;
+  for(let j=max(0,floor(y-Rt));j<min(H,y+Rt);j++)for(let i=max(0,floor(x-R));i<min(W,x+R);i++){const k=i+j*W;if(depth[k]!==-Infinity)continue;const d=((i-x)/R)**2+((j-y)/Rt)**2;if(d<1)rgba[k]=shade(rgba[k],.62+.38*d)}
+ }
+ for(const q of props){if(q.hidden)continue;
+  if(q.boxes)for(const b of q.boxes)box(q.u+b[0],q.v+b[1],q.h+b[2],b[3],b[4],b[5],b[6]);
+  if(q.mesh)drawMesh(q);
+  if(q.img)sprite(q.u,q.v,q.h,q.img,q.size,q.flip)
+ }
+}
+// A textured mesh (a Sims object), flat-shaded per triangle the way the PS1 lit things.
+function drawMesh(q){
+ const k=q.scale||1,cy=cos(q.yaw||0),sy=sin(q.yaw||0);
+ for(const g of q.mesh){const P=g.p,Tc=g.t,I=g.i,n=P.length/3;
+  if(!g.w||g.w.length!==n*3)g.w=new Float32Array(n*3);const w=g.w;
+  for(let j=0;j<n;j++){const x=P[j*3]*k,y=P[j*3+1]*k;w[j*3]=q.u+x*cy-y*sy;w[j*3+1]=q.v+x*sy+y*cy;w[j*3+2]=q.h+P[j*3+2]*k}
+  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;
+   const ux=w[b]-w[a],uy=w[b+1]-w[a+1],uz=w[b+2]-w[a+2],vx=w[c]-w[a],vy=w[c+1]-w[a+1],vz=w[c+2]-w[a+2];
+   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const L=Math.hypot(nx,ny,nz)||1;nx/=L;ny/=L;nz/=L;
+   const l=min(1.15,shadeLight(abs(nx*ca-ny*sa)*Math.sign(nx*ca-ny*sa),nx*sa+ny*ca,abs(nz))*.95+.08);
+   const A=point(w[a],w[a+1],w[a+2],l,Tc[I[i]*2],Tc[I[i]*2+1]),B=point(w[b],w[b+1],w[b+2],l,Tc[I[i+1]*2],Tc[I[i+1]*2+1]),C=point(w[c],w[c+1],w[c+2],l,Tc[I[i+2]*2],Tc[I[i+2]*2+1]);
+   tri(A,B,C,g.tex)}
+ }
+}
 function paintOrders(){
  for(const m of marks)ring(m[0],m[1],m[2]?.2:.15,m[2]?0xff5af28e:0xffdfeae9,m[2]?1.5:1);
+ for(const g of goals)ring(g[0],g[1],(g[2]||.22)+.02*sin(clock*5),0xff52c6ff,1.6);
  if(selected){
   const a=players[selected-1];
   ring(a.u,a.v,.39+.017*sin(clock*4),0xff99ffdf,1.25);
@@ -525,7 +592,7 @@ function configure(width=576,height=384){
  gc=new Float32Array(W*H*4);gpw=new Uint8Array(W*H);pudIx=new Int32Array(W*H);still={key:null,rgba:new Uint32Array(W*H),depth:new Float32Array(W*H),shadow:new Uint8Array(W*H)};camera()
 }
 function frame(dt=0){
- if(dt>0)advance(dt);
+ if(dt>0){advance(dt);weather(dt)}
  camera();
  // Rebuild the fence and the still ground only when the camera has moved (by more than a hair).
  const k=still.key;
@@ -536,16 +603,16 @@ function frame(dt=0){
  actorsId.fill(0);
  for(const b of castBox)if(b){b[0]=b[1]=1e9;b[2]=b[3]=-1e9}
  person(true,clock/8);person(false,clock/8);
- liveGround(clock/8);paintOrders();drawSplashes();
+ liveGround(clock/8);drawFlood(clock);drawProps();paintOrders();drawSplashes();drawRain(dt);
  for(let y=0;y<H;y++)for(let x=0,i=y*W;x<W;x++,i++){
   // Late afternoon: warm the daylight palette slightly, light vignette.
   let p=rgba[i],v=dither[((y&3)<<2)+(x&3)]+4,g=vig[i];
-  let r=(p&255)*.9*g+16,gr=(p>>8&255)*.88*g+12,b=(p>>16&255)*.8*g+22;
+  let r=(p&255)*grade[0]*g+grade[3],gr=(p>>8&255)*grade[1]*g+grade[4],b=(p>>16&255)*grade[2]*g+grade[5];
   rgba[i]=0xff000000|quant(r+v)|(quant(gr+v)<<8)|(quant(b+v)<<16)
  }
  return rgba
 }
-return {configure,frame,replaceAtlas(atlas){T.atlas=atlas},click,hit,screen,floorAt,players,reset,marks,
+return {configure,frame,replaceAtlas(atlas){T.atlas=atlas},click,hit,screen,floorAt,players,reset,marks,goals,props,get clock(){return clock},setGrade(a){for(let i=0;i<6;i++)gradeTo[i]=a[i]},setFlood(f,now){floodTo=f;if(now)flood=f},get flood(){return flood},setRain(r){rainTo=r},
  get lands(){return lands},wet(u,v){return wetAtW(u,v)},
  go(id,u,v){const a=players[id-1];stopAct(a);a.target=[id===1?min(-.37,u):max(.37,u),v];a.wave=0;selected=0;hover=null},
  hover(x,y){hover=selected&&x!=null?[x,y]:null},
@@ -661,7 +728,7 @@ canvas.addEventListener('pointermove',e=>{if(holdAt&&Math.hypot(e.clientX-holdAt
 canvas.addEventListener('pointerup',()=>{clearTimeout(holdT);holdAt=null});
 canvas.addEventListener('click',e=>{
  if(pinch||performance.now()<blockedUntil)return;
- const [x,y]=position(e),action=world.click(x,y);window.__sfx&&window.__sfx(action);
+ const [x,y]=position(e),action=world.click(x,y);window.__sfx&&window.__sfx(action);if(action==='wave'&&window.__gameEvent)window.__gameEvent('act',{who:0,k:'wave',soc:true});
  closePie();
  if((action==='walk'||action==='wave')&&paused){last=0;paused=false}
  cursor(x,y);draw()
@@ -810,7 +877,7 @@ const SPOTS=[[-1.9,-1.5,1],[-2.5,-.2,1],[-1.6,1.25,1],[2.4,-1.1,2],[2.0,.7,2],[.
 let menuOn=false,cur=-1,packetOn=false,teamOn=false;
 window.__place=()=>{
  if(pending>=0){const a=world.players[SPOTS[pending][2]-1];if(!a.target||performance.now()-pendingAt>8000){const i=pending;pending=-1;talk(i)}}
- setHint();stepsTick();placePie();placeTags();musicLayers();
+ setHint();stepsTick();placePie();placeTags();musicLayers();if(window.__gameTick)window.__gameTick();
  if(!menuOn)return;
  const r=canvas.getBoundingClientRect(),kx=r.width/canvas.width,ky=r.height/canvas.height;
  pins.forEach((el,i)=>{const [x,y]=world.screen(SPOTS[i][0],SPOTS[i][1],0),X=r.left+x*kx,w=el.offsetWidth/2,c=Math.min(innerWidth-8-w,Math.max(8+w,X));el.style.left=c+'px';el.style.top=r.top+y*ky+'px';el.style.setProperty('--dx',Math.max(-w+4,Math.min(w-4,X-c))+'px')})
@@ -849,17 +916,18 @@ const pieEl=document.getElementById('pie');let pieWho=0,pieLevel='solo';
 const NAMES_SHORT={1:'Frog Girl',2:'Fish Boy'};
 function pieItems(who){
  const other=NAMES_SHORT[3-who],a=world.players[who-1];
- if(pieLevel==='social')return [['Wave','bye',1],['Chat','chat',1],['Tell a joke','joke',1],['Compliment','comp',1],['Flirt','flirt',1],['Rock paper scissors','rps',1],['Dance together','pdance',1],['‹ back','back']];
+ if(pieLevel==='social'){const out=[['Wave','bye',1],['Chat','chat',1],['Tell a joke','joke',1],['Compliment','comp',1],['Flirt','flirt',1],['Rock paper scissors','rps',1],['Dance together','pdance',1],['‹ back','back']];return window.__gamePie?window.__gamePie(who,'social',out):out}
  const solo=[['Twist','dance'],['Swim dance','swim'],['Laugh','laugh'],['Shrug','shrug']];
  if(who===1&&world.wet(a.u,a.v)>110)solo.push(['Splash','splash']);
- return [...solo,[other+' ›','social']]
+ const out=[...solo,[other+' ›','social']];
+ return window.__gamePie?window.__gamePie(who,'solo',out):out
 }
 function openPie(who){pieWho=who;pieLevel='solo';buildPie();pieEl.classList.add('on');placesEl.classList.add('pied');placePie()}
 function closePie(){pieWho=0;pieEl.classList.remove('on');pieEl.innerHTML='';placesEl.classList.remove('pied')}
 function buildPie(){
  const items=pieItems(pieWho);pieEl.innerHTML='';
  items.forEach(([label,k,soc],i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;
-  if(k==='social')b.className='sub';if(k==='back')b.className='back';
+  if(k==='social')b.className='sub';if(k==='back')b.className='back';if(soc==='locked'){b.className='locked';b.disabled=true}if(typeof k==='string'&&k.startsWith('g:'))b.className='game';
   b.onclick=e=>{e.stopPropagation();choose(k,soc)};pieEl.appendChild(b)});
  layoutPie()
 }
@@ -885,6 +953,8 @@ function choose(k,soc){
  if(k==='social'){pieLevel='social';SFX.page();buildPie();return}
  if(k==='back'){pieLevel='solo';SFX.page();buildPie();return}
  const who=pieWho;SFX.pick();closePie();usedActions=true;
+ if(k.startsWith('g:')){window.__gameEvent&&window.__gameEvent('pick',{who,k:k.slice(2)});return}
+ window.__gameEvent&&window.__gameEvent('act',{who,k,soc:!!soc});
  if(soc){world.social(who,k);const [A,B]={bye:['bye','bye'],joke:['joke','jokeyes'],pdance:['pdance','pdanced'],chat:['chat','chatyes'],comp:['comp','comped'],flirt:['flirt','flirted'],rps:['rps','rpsb']}[k];
   const go=()=>{if(world.acting(who)===A&&!world.players[0].target&&!world.players[1].target){MOVE_VOICE[A]&&MOVE_VOICE[A](who);MOVE_VOICE[B]&&B!==A&&MOVE_VOICE[B](3-who);if(B===A&&MOVE_VOICE[A])MOVE_VOICE[A](3-who)}else if(world.acting(who))setTimeout(go,120)};go()}
  else{world.act(who,k);MOVE_VOICE[k]&&MOVE_VOICE[k](who)}
@@ -897,15 +967,17 @@ function setHint(){
    else if(pieWho)t='pick an action';
    else if(world.selected)t=`${CLICK} the grass to walk, or the other one to wave`;
  // The actions part stays until someone has actually picked an action; the rest goes once the visitor has found their way around.
+ else if(window.__gameHint&&window.__gameHint())t=window.__gameHint();
  else{const acts=`${touch?'hold':'right-click'} someone for actions`;t=usedActions?(learned>=2?'':`${CLICK} a sign or someone`):learned>=2?acts:`${CLICK} a sign or someone · ${acts}`}
  const mode=bubble.classList.contains("on")?'read':pieWho?'pie':world.selected?'sel':'idle';if(mode!==hintMode){if(hintMode==='idle')learned++;hintMode=mode}
  if(t!==hintNow){hintNow=t;hintEl.innerHTML=t}
 }
-const NAMES=['','Frog Girl','Fish Boy'],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let typing=null;
+let story=null;const NAMES=['','Frog Girl','Fish Boy','Life Simulator Online'],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let typing=null;
 function showPage(){
  const last=pg===pages.length-1;
  bubble.classList.remove('ready');
- bubble.innerHTML=`<span class="name">${NAMES[SPOTS[cur][2]]} <i>· ${title}</i></span><button class="x" aria-label="Close">×</button><div class="txt">${pages[pg]}</div><footer><span>${pages.length>1?pg+1+' / '+pages.length:''}</span><span class="go">${(touch?'tap':'click or space')+(last?' to close ':' to continue ')}${last?'■':'▼'}</span></footer>`;
+ const spk=story?story.who:SPOTS[cur][2];bubble.classList.toggle('sys',spk===3);
+ bubble.innerHTML=`<span class="name">${NAMES[spk]} <i>· ${title}</i></span><button class="x" aria-label="Close">×</button><div class="txt">${pages[pg]}</div><footer><span>${pages.length>1?pg+1+' / '+pages.length:''}</span><span class="go">${(touch?'tap':'click or space')+(last?' to close ':' to continue ')}${last?'■':'▼'}</span></footer>`;
  bubble.querySelector('.x').onclick=e=>{e.stopPropagation();SFX.close();const i=cur;closeRead();pins[i]?.focus()};
  // type the page out character by character
  clearInterval(typing);typing=null;
@@ -913,7 +985,7 @@ function showPage(){
  while(w.nextNode())nodes.push([w.currentNode,w.currentNode.data]);
  if(calm){bubble.classList.add('ready');return}
  for(const n of nodes)n[0].data='';
- let k=0,c=0,said=0,wait=0;spoken[1]=spoken[2]=0;const who=SPOTS[cur][2],every=VOICES[who].every;
+ let k=0,c=0,said=0,wait=0;spoken[1]=spoken[2]=0;const who=spk,every=VOICES[who]?VOICES[who].every:1e9;
  setNet(`${NAMES[who]} is typing…`);
  typing=setInterval(()=>{
   if(wait>0){wait--;return}
@@ -993,12 +1065,12 @@ function talk(i){
  pages=paginate(i);pg=0;bubble.classList.add('on');placesEl.classList.add('talk');showPage();bubble.focus({preventScroll:true})
 }
 function hideBox(){clearInterval(typing);typing=null;setNet();bubble.classList.remove('on');placesEl.classList.remove('talk');world.hold(false)}
-function closeRead(){hideBox();pending=-1;cur=-1;pins.forEach(p=>p.setAttribute('aria-current',false));syncMarks();dirty=true}
+function closeRead(){hideBox();pending=-1;cur=-1;if(story){const d=story.done;story=null;d&&setTimeout(d,0)}pins.forEach(p=>p.setAttribute('aria-current',false));syncMarks();dirty=true}
 // The places are always out on the grass.
 menuOn=true;placesEl.classList.add('on');syncMarks();
 pins.forEach((p,i)=>p.addEventListener('click',()=>openPlace(i)));
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pieWho){closePie();world.cancel();SFX.cancel();e.stopImmediatePropagation();return}},true);
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&(bubble.classList.contains('on')||pending>=0)){{SFX.close();const i=cur;closeRead();pins[i].focus()}e.stopImmediatePropagation()}},true);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&(bubble.classList.contains('on')||pending>=0)){{SFX.close();const i=cur;closeRead();pins[i]?.focus()}e.stopImmediatePropagation()}},true);
 window.addEventListener('keydown',e=>{
  if(!(e.code==='Space'||e.key==='Enter'||(e.key==='ArrowRight'&&bubble.classList.contains('on'))))return;
  if(e.target.closest&&e.target.closest('a,button,input,textarea'))return;
@@ -1063,6 +1135,13 @@ function introSwoop(){SPOTS.forEach((_,i)=>setTimeout(()=>{marksShown=Math.max(m
 // With the power-on screen up, sound waits for its press and starts as the yard appears.
 if(window.__boot&&!window.__boot.done)addEventListener('bootdone',()=>{introSwoop();removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);if(soundOn)applySound()},{once:true});
 else try{applySound()}catch(e){}
+function say(who,head,lines,done){closePie();if(bubble.classList.contains('on'))hideBox();pending=-1;cur=-1;story={who,done};title=head;pages=lines;pg=0;
+ bubble.classList.add('on');placesEl.classList.add('talk');showPage();bubble.focus({preventScroll:true});if(paused){paused=false;last=0}}
+function setSigns(on){menuOn=on;placesEl.classList.toggle('on',on);syncMarks();dirty=true}
+window.__game={world,SFX,blip,chatter,say,setSigns,getAC,loadBuf,canvas,get uiOut(){return uiOut},get soundOn(){return soundOn},
+ wake(){if(paused){paused=false;last=0}},closePie,get reading(){return bubble.classList.contains('on')||packetOn||teamOn},get busy(){return !!story||pending>=0},
+ refreshPie(){if(pieWho)buildPie()},setNet};
+dispatchEvent(new Event('gameapi'));
 soundBtn.addEventListener('click',()=>{SFX.toggle();removeEventListener('pointerdown',firstTouch,true);removeEventListener('keydown',firstTouch,true);
  soundOn=audio?!soundOn:true;applySound();canvas.focus()
 });
