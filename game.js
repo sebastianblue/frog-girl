@@ -537,6 +537,7 @@ function placeScenery(){
  for(const [mesh,u,v,yaw,scale,h] of pl.props){if(!MESH[mesh])continue;scenery.push(add({mesh:MESH[mesh],u,v,h:h||0,yaw,scale:scale||1,sh:Math.min(.6,(MESH[mesh].h||.4)*.4*(scale||1)),scen:1},fx))}
  for(const [u,v] of (st.planted[here]||[]))if(MESH.RoseBush)scenery.push(add({mesh:MESH.RoseBush,u,v,h:0,scale:.7,sh:.2,planted:1},fx));
  if(here==='pond')for(let i=0;i<22;i++)scenery.push(add({img:SPR.fly,size:.025,u:(Math.random()-.5)*6,v:(Math.random()-.5)*5,h:.3+Math.random()*1.2,ff:Math.random()*6.3,ffly:1},fx));
+ if(here==='yard'&&st.flags.colony)for(let i=0;i<5;i++)scenery.push(add({img:SPR.frog,size:.13,u:-3.3-Math.random()*1,v:-2+i*.95+(Math.random()-.5)*.4,h:0,sh:.05,yfrog:1,hop:1+Math.random()*4},fx));
  if(here==='pier'&&perk('garden',3)&&st.flags.marsh)W.setFlood(.36);
  for(const d of decor)d.hidden=!st.on||here!=='yard';
 }
@@ -899,6 +900,8 @@ function townPie(who,out){
  if(who===1&&perk('garden',2)&&here==='yard'&&!st.flags.cutting&&decorOf('roses')&&Math.hypot(decorOf('roses').u-a.u,decorOf('roses').v-a.v)<1)extra.push(['Take a cutting','g:cut']);
  if(perk('garden',2)&&st.flags.cutting&&here!=='yard'&&!(st.planted[here]||[]).length)extra.push(['Plant the cutting here','g:plant']);
  if(here==='pier'&&perk('garden',3)&&!st.flags.marsh)extra.push(['Plant salt grass','g:marsh']);
+ if(who===1&&perk('herp',3)&&here==='pond'&&!st.flags.carry&&!st.flags.colony)extra.push(['Gather a few frogs','g:gather']);
+ if(who===1&&st.flags.carry&&here==='yard')extra.push(['Let the frogs go here','g:release']);
  if(here==='pier'&&who===2&&perk('fish',3))extra.push(['Read the water','g:read']);
  return [...extra,...out]
 }
@@ -912,12 +915,15 @@ function townPick(k,who){
  if(k==='plant'){(st.planted[here]=st.planted[here]||[]).push([a.u+Math.cos(a.heading)*.4,a.v+Math.sin(a.heading)*.4]);save();placeScenery();practice('garden');toast('Ms. Ribbons has a sister now');if(Object.keys(st.planted).length>=2)badge('garden2');return true}
  if(k==='marsh'){st.flags.marsh=1;save();W.setFlood(.36);toast('salt grass planted · the water stepped back');practice('garden');pad('hope',3);return true}
  if(k==='read'){const e=4.4-Math.min(.9,W.flood+.15)*3.9;W.marks.length=0;for(let v=-2.2;v<=2.2;v+=.55)W.marks.push([e,v,false]);toast('this is where the water will be next');setTimeout(()=>{W.marks.length=0},6000);practice('fish');return true}
+ if(k==='gather'){st.flags.carry=1;save();practice('herp');pop(1,'love');toast('five frogs in a wet bucket · take them to the yard');return true}
+ if(k==='release'){st.flags.carry=0;st.flags.colony=1;st.flags.yardfrogs=1;save();placeScenery();practice('herp');pop(1,'love');badge('colony');setTimeout(()=>chain([[FB,'Are those… pond frogs?'],[FG,'They live here now. You can visit them.'],[FB,'I’ll bring them crickets.']],'',()=>{}),900);return true}
  if(k==='duet'){W.social(who,'chat');G.blip([...HUM,...HUM.map(f=>f*1.5)],{type:'triangle',gap:.18,dur:.24,vol:.045});practice('music');
   setTimeout(()=>{const g=GRADE.dawn;W.setGrade(g);if(W.flood>0)W.setFlood(Math.max(0,W.flood-.12));W.setRain(0);rainSound(0);pop(1,'love');pop(2,'love')},2400);return true}
  return false
 }
 
 Q.splice(10,0,...NEWQ);
+BADGES.push(['colony','new neighbors','move frogs from the pond to the yard','puddle']);
 BADGES.push(['appeal','vessel','win the appeal at window 4','bills'],['census','forty-one','count the frogs at the night pond','puddle'],['bottle','message in a bottle','fish at Low Tide Pier','marlin'],['boat','tackle box','bring Ron to the pier','marlin'],['tourist','every stop','ride Route 0 everywhere','idea'],['garden2','sister plant','plant a cutting in two places','roses'],['odd_dmv','regular at window 4','do every odd job at the DMV','bills'],['odd_square','local','do every odd job at Route 0','idea'],['odd_pond','night shift','do every odd job at the pond','puddle'],['odd_pier','beach bum','do every odd job at the pier','marlin']);
 // ---------- frame update ----------
 let lastT=0;
@@ -926,6 +932,7 @@ window.__gameTick=()=>{
  if(!st.on&&!fx.length)return;
  const q=Q[st.m];
  if(st.on&&phase==='play'&&q&&q.tick&&!G.reading&&choiceEl.hidden&&!talking&&!travelling&&(q.place||'yard')===here)q.tick(dt);
+ if(st.on)for(const f of scenery)if(f.yfrog){if(f.jump)hopStep(f,dt,1.4);else if((f.hop-=dt)<=0){f.hop=2+Math.random()*5;const an=Math.random()*6.3;f.jump={t:0,from:[f.u,f.v],to:[Math.max(-4.5,Math.min(-2.9,f.u+Math.cos(an)*.4)),Math.max(-2.4,Math.min(2.4,f.v+Math.sin(an)*.4))]};if(Math.random()<.3)G.blip([520,610],{type:'square',gap:.05,dur:.04,vol:.012})}}
  if(st.on){npcTick(dt);fishTick(dt);for(const f of scenery)if(f.ffly){f.ff+=dt;f.u+=Math.sin(f.ff*.7)*dt*.2;f.v+=Math.cos(f.ff*.5)*dt*.2;f.h=.4+.5*Math.abs(Math.sin(f.ff*.3));f.hidden=Math.sin(f.ff*2.3)<-.3}}
  // the mailbox in decor hides while the mail quest has its own
  const mb=decorOf('mailbox');if(mb)mb.hidden=!st.on||here!=='yard'||(phase!=='off'&&st.m===1&&!!D.box);
