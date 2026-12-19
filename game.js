@@ -333,7 +333,19 @@ const ODD=[
  {k:'gnome',who:1,label:'Pat the gnome',done:'patted the gnome',xp:10,say:[1,'good gnome']},
  {k:'trash',who:2,label:'Take out the trash',done:'took out the trash',xp:10,say:[2,'look at me. contributing']},
  {k:'mailbox',who:1,label:'Check for more mail',done:'checked the mail',xp:10,say:[1,'just a coupon for frog food. score']},
- {k:'puddle',who:2,label:'Stomp in the puddle',done:'stomped in a puddle',xp:10,say:[2,'ok i get why she likes this']}
+ {k:'puddle',who:2,label:'Stomp in the puddle',done:'stomped in a puddle',xp:10,say:[2,'ok i get why she likes this']},
+ {k:'ficus',place:'dmv',mesh:'Rubber_Tree_Plant',who:1,label:'Water the plastic ficus',done:'watered a plastic plant',xp:10,say:[1,'it’s the thought that counts']},
+ {k:'chairs',place:'dmv',mesh:'Workbunnst_All_Purpose_Chair',who:2,label:'Sit in a different chair',done:'changed chairs',xp:10,say:[2,'this one has a better view of the clock. it’s still 2:40']},
+ {k:'clock',place:'dmv',mesh:'Grandfather_Clock',who:1,label:'Wind the clock',done:'wound the clock',xp:10,say:[1,'it’s 2:41!! it’s 2:41!!']},
+ {k:'fountain',place:'square',mesh:'Fountain_of_Tranquility',who:1,label:'Toss a coin in the fountain',done:'made a wish',xp:10,say:[1,'not telling what i wished']},
+ {k:'jukebox',place:'square',mesh:'Whirl_N_Hurl_Retro_Jukebox',who:1,label:'Play the jukebox',done:'played the one record',xp:10,say:[1,'it’s the same record. i love it']},
+ {k:'bus',place:'square',mesh:'School_Bus',who:2,label:'Read the bus timetable',done:'read the timetable',xp:10,say:[2,'the dunes stop is crossed out in pen. june did that']},
+ {k:'scope',place:'pond',mesh:'Horrorwitz_Star_Track_Backyard_Telescope',who:2,label:'Look through the telescope',done:'looked at the old server',xp:10,say:[2,'you can see where the coast used to be']},
+ {k:'bench',place:'pond',mesh:'Parque_Fresco_del_Aire_Bench',who:2,label:'Sit on the bench a while',done:'sat a while',xp:10,say:[2,'ok it’s nice here. don’t tell her']},
+ {k:'daffodils',place:'pond',mesh:'Daffodils',who:1,label:'Count the daffodils',done:'counted daffodils',xp:10,say:[1,'eleven. one is a weed. i’m counting it']},
+ {k:'boombox',place:'pier',mesh:'Down_Wit_Dat_BoomBox',who:1,label:'Turn on the boombox',done:'played a beach song',xp:10,say:[1,'the tape is called SUMMER FOREVER. ok']},
+ {k:'deckchair',place:'pier',mesh:'Deckchair_By_Survival',who:1,label:'Lie in a deckchair',done:'sunbathed in a flood',xp:10,say:[1,'i’m a lizard now. cold-blooded. adapting']},
+ {k:'bait',place:'pier',mesh:'prop_bag_fish',who:2,label:'Check the bait bag',done:'checked the bait',xp:10,say:[2,'it’s just one sad minnow. i’m releasing him']}
 ];
 const BADGES=[
  ['first','first contact','wave across the fence','computer'],['mail','postal service','deliver the mail','mailbox'],['garden','green thumb','water three plants','sprinkler'],
@@ -389,10 +401,10 @@ function catchIt(){
 // ---------- the yard objects ----------
 function placeDecor(){
  if(decor.length||!ready)return;
- const spots=[['flamingo','Pink_Flamingo',2.45,-1.85,2.6],['roses','RoseBush',-2.75,-.35,0],['gnome','prop_gnome',-1.35,2.05,.6],['trash','outdoor_trash_can',3.15,-2.35,-1.57],['flowers','Wildflowers',-2.35,1.55,0],['mailbox','mailbox',-2.1,-1.25,Math.PI/2]];
- for(const [name,mesh,u0,v0,yaw] of spots){if(!MESH[mesh])continue;const [u,v]=dry(u0,v0);add({name,mesh:MESH[mesh],u,v,h:0,yaw,sh:Math.min(.5,(MESH[mesh].h||.4)*.45)},decor)}
+ const spots=[['flamingo','Pink_Flamingo',2.45,-1.85,2.6],['roses','RoseBush',-2.75,-.35,0],['gnome','prop_gnome',-1.35,2.05,.6],['trash','outdoor_trash_can',3.15,-2.35,-1.57],['flowers','Wildflowers',-2.35,1.55,0],['mailbox','mailbox',-2.1,-1.25,Math.PI/2],['lamp1','Garden_Lamp_by_Lunatech',-.55,-2.1,0],['lamp2','Garden_Lamp_by_Lunatech',.55,2.3,0],['tulips','Tulips',-1.05,-2.3,0],['hedge1','Boxwood_Hedge',1.9,-2.9,0],['hedge2','Boxwood_Hedge',2.7,-2.9,0],['llama','Surplus_Llama_Lawn_Ornament',3.6,1.4,-.6],['sprinkler','Sprinkler',-1.9,.35,0]];
+ for(const [name,mesh,u0,v0,yaw] of spots){if(!MESH[mesh])continue;const [u,v]=dry(u0,v0),sc=name==='llama'?.62:1;add({name,mesh:MESH[mesh],u,v,h:0,yaw,scale:sc,sh:Math.min(.5,(MESH[mesh].h||.4)*.45*sc)},decor)}
 }
-const oddNear=(o,who)=>{if(o.k==='puddle')return W.wet(P[1].u,P[1].v)>110?P[1]:null;const d=decorOf(o.k);return d&&dist(P[who-1],d.u+(o.k==='mailbox'?.3:0),d.v)<.95?d:null};
+const oddNear=(o,who)=>{if(o.place){if(o.place!==here)return null;const a=P[who-1];let best=null,bd=1.05;for(const q of scenery)if(q.mesh&&!q.hidden&&meshName(q)===o.mesh){const d=Math.hypot(q.u-a.u,q.v-a.v);if(d<bd){bd=d;best=q}}return best}if(o.k==='puddle')return W.wet(P[1].u,P[1].v)>110?P[1]:null;const d=decorOf(o.k);return d&&dist(P[who-1],d.u+(o.k==='mailbox'?.3:0),d.v)<.95?d:null};
 
 // =====================================================================================================================
 // ---------- the town: places, townspeople, skills, dialogue trees ----------
@@ -466,7 +478,7 @@ const PEOPLE={
   barks:['Requests? I know four songs.','This jukebox only plays one record.','I play here till the bus comes.']},
  vas:{name:'Dr. Imogen Vas',home:'pond',spot:[-3,1.55],side:1,voice:[1.04,.03],mood:'busy',
   barks:['Data first, feelings in the discussion section.','Is that a new one? Log it.','Grant’s due Friday. Frogs don’t care.']},
- teodor:{name:'Teodor',home:'pier',spot:[1.2,-.5],side:2,voice:[.82,.05],mood:'hopeful',wander:[[1.2,-.5],[1.5,1.2],[1.1,-1.6]],
+ teodor:{name:'Teodor',home:'pier',spot:[1.9,-1.5],side:2,voice:[.82,.05],mood:'hopeful',wander:[[1.9,-1.5],[1.8,-2.3],[2.1,-.9]],
   barks:['No swimming past the pilings! …There are no pilings.','One more summer. That’s all I want.','Water’s warm. That’s the problem.']}
 };
 let people={};let tagsEl=null;
@@ -489,6 +501,7 @@ async function loadPeople(){
 function inPlace(k){
  const n=people[k];if(!n)return false;
  if(k==='ron')return (here==='yard'&&st.m>=10)||(here==='pier'&&flag('ron_invited'));
+ if(k==='gus'&&flag('gus_left'))return false;
  if(here==='pier'&&k==='ron')return flag('ron_invited');
  if(st.inviting===k)return true;
  return n.P.home===here
@@ -496,7 +509,7 @@ function inPlace(k){
 function showPeople(){
  for(const [k,n] of Object.entries(people)){
   const vis=st.on&&inPlace(k);n.hidden=!vis;
-  if(vis){let [u,v]=n.P.spot;if(k==='ron'&&here==='pier')[u,v]=[1.6,.8];if(st.inviting===k&&n.P.home!==here)[u,v]=[n.P.side===1?-1.6:1.6,1.2];n.u=u;n.v=v;n.target=null;n.look=0;n.face=n.P.face}
+  if(vis){let [u,v]=n.P.spot;if(k==='ron'&&here==='pier')[u,v]=[2.1,1.5];if(st.inviting===k&&n.P.home!==here)[u,v]=[n.P.side===1?-1.6:1.6,1.2];n.u=u;n.v=v;n.target=null;n.look=0;n.face=n.P.face}
  }
 }
 function mood(n){const m=st.npc[n.key]||0;return m>=60?'love':m>=30?'plus':m<0?'minus':'idea'}
@@ -511,6 +524,7 @@ function npcTick(dt){
   const near=[P[0],P[1]].map((a,i)=>[Math.hypot(a.u-n.u,a.v-n.v),i+1]).sort((a,b)=>a[0]-b[0])[0];
   n.look=near[0]<1.6?near[1]:0;
   if(!inStory&&!talking){n.wT-=dt;if(n.wT<=0&&n.P.wander){n.wT=6+Math.random()*9;const w=n.P.wander[Math.random()*n.P.wander.length|0];n.target=[w[0],w[1]]}
+   n.idleT=(n.idleT??(5+Math.random()*12))-dt;if(n.idleT<=0&&!n.target){n.idleT=10+Math.random()*16;n.act={k:Math.random()<.5?'shrug':'laugh',t:0,dur:2.4}}
    n.barkT-=dt;if(n.barkT<=0){n.barkT=24+Math.random()*30;if(near[0]<3.2)chatNpc(n,n.P.barks[Math.random()*n.P.barks.length|0])}}
  }
 }
@@ -531,7 +545,9 @@ function arrive(k){
  W.setPlace(pl.ground);
  W.setGrade(GRADE[pl.grade]);W.setFlood(pl.flood,true);W.setRain(0);rainSound(0);leafFall=false;
  for(const [i,a] of [[0,P[0]],[1,P[1]]]){a.u=i?1.02:-1.02;a.v=0;a.target=null;a.heading=i?Math.PI-.31:.34}
+ if(st.inviting&&PEOPLE[st.inviting]&&PEOPLE[st.inviting].home===k)st.inviting=null;
  placeScenery();showPeople();ambience(k);draw();
+ if(st.inviting&&people[st.inviting])setTimeout(()=>chatNpc(people[st.inviting],({ron:'Huh. So this is where you go.',bern:'I haven’t been outside the DMV in nineteen years. It’s bright.',june:'Feels weird not driving.',priya:'I’m adding this to the group chat.',vas:'Fine. Field trip. Data still due Friday.',teodor:'No lifeguard here. I’m on duty anyway.',busker:'Good acoustics.',gus:'whoa. outside-ish.'})[st.inviting]||'Hi.'),3200);
 }
 function travel(k,done){
  if(travelling)return;if(k===here){done&&done();return}
@@ -566,7 +582,7 @@ function drawSkills(){
   return `<section><header><img class="px" src="game/ui/${s.icon}.png" alt=""><b>${s.name}</b><span class="who">${s.who===1?'frog_girl':s.who===2?'fish_boy':'both'}</span><em>${v}/10</em>${st.pts&&v<10?`<button type="button" class="add" data-k="${s.k}" aria-label="Add a point to ${s.name}">+</button>`:''}</header>
   <div class="pips">${Array.from({length:10},(_,i)=>`<i class="${i<v?'on':''}${TIERS.includes(i+1)?' t':''}"></i>`).join('')}</div>
   <div class="prac" title="practice toward the next point"><i style="width:${v>=10?100:pr/need*100}%"></i></div>
-  <ol>${s.perks.map(([n,d],t)=>`<li class="${v>=TIERS[t]?'got':''}"><span>${TIERS[t]}</span><b>${n}</b> ${d}</li>`).join('')}</ol></section>`}).join('');
+  <ol>${s.perks.map(([n,d],t)=>`<li class="${v>=TIERS[t]?'got':''}"><span>${TIERS[t]}</span><b>${n}</b> · ${d}</li>`).join('')}</ol></section>`}).join('');
  skEl.querySelector('.x').onclick=()=>{skEl.hidden=true};
  skEl.querySelectorAll('.add').forEach(b=>b.onclick=()=>{if(st.pts<1)return;st.pts--;raise(b.dataset.k,'point');save();drawSkills()})
 }
@@ -585,7 +601,7 @@ function cond(c,ctx){
  return c.split('&').every(p=>{p=p.trim();let neg=false;if(p[0]==='!'){neg=true;p=p.slice(1)}
   let m=p.match(/^(\w+)\s*(>=|<=|>|<)\s*(-?\d+)$/),r;
   if(m){const [_,a,op,b]=m;const v=a==='fr'?st.fr:a==='lv'?lvl():a==='npc'?(st.npc[ctx.npc]||0):a==='m'?st.m:a in st.sk?sk(a):0;r=op==='>='?v>=+b:op==='<='?v<=+b:op==='>'?v>+b:v<+b}
-  else r=!!st.flags[p];return neg?!r:r})
+  else if(p[0]==='@')r=here===p.slice(1);else r=!!st.flags[p];return neg?!r:r})
 }
 const chance=c=>Math.max(.15,Math.min(.95,.6+(sk(c.skill)-c.dc)*.1));
 function applyFx(f,ctx){
@@ -657,9 +673,13 @@ function hum(who){G.blip(HUM,{type:'triangle',gap:.2,dur:.26,vol:.05});W.act(who
 const INVITE={t:'Come with us next time we take Route 0.',if:'!invited',check:{skill:'charisma',min:8},fx:{run:c=>{st.inviting=c.npc;st.flags.invited=1;toast(`${people[c.npc].P.name} will come along on the next trip`)},npc:5}};
 const TREES={
  ron:[
-  {id:'r0',who:'npc',branch:[{if:'ron_invited',line:'Tackle box is by the door. Don’t make it a whole thing.',next:'rh'},{else:true,line:'You’re up before noon. Something wrong?',next:'rh'}]},
+  {id:'r0',who:'npc',branch:[{if:'@pier',line:'Water’s higher than I remember. Fish don’t mind. Hand me the green lure.',next:'rp0'},{if:'ron_invited',line:'Tackle box is by the door. Don’t make it a whole thing.',next:'rh'},{else:true,line:'You’re up before noon. Something wrong?',next:'rh'}]},
   {id:'rh',opts:[{t:'Can I ask about the boat?',next:'rBoat',once:1},{t:'The IRS rejected it again.',if:'!tax_fixed',next:'rTax',once:1},{t:'The appeal went through. The boat’s a vessel now.',if:'tax_fixed',next:'rFixed',once:1},
-   {t:'(hum the fence song)',check:{skill:'music',min:2},next:'rHum',once:1},INVITE,{t:'Never mind.',next:'END'}]},
+   {t:'(hum the fence song)',check:{skill:'music',min:2},next:'rHum',once:1},{t:'Tell me about Mom.',if:'npc>=15',next:'rMom',once:1},INVITE,{t:'Never mind.',next:'END'}]},
+  {id:'rMom',who:'npc',line:'She talked to the fish. Out loud. Apologized when she caught one. You do that too, you know. Under your breath.',fx:{npc:4,fr:2},next:'rh'},
+  {id:'rp0',who:'npc',line:'You still hold it like your mother. Wrist too loose.',opts:[{t:'Show me.',fx:{npc:5},next:'rp1'},{t:'(cast anyway)',next:'rp1'},{t:'(wait)',check:{skill:'fish',min:2},fx:{npc:6},next:'rp2'}]},
+  {id:'rp1',who:'npc',line:'There. See? The water doesn’t care how high it is. It just wants you to be patient.',next:'rp2'},
+  {id:'rp2',who:'npc',line:'…Thanks for getting me out of the garage. Don’t make it a whole thing.',fx:{flag:'ron_pier',xp:20,run:()=>badge('boat')},next:'END'},
   {id:'rBoat',who:'npc',line:'Your mother named her. She hasn’t been in the water since the marina closed.',opts:[{t:'Does it still run?',next:'rBoat2'},{t:'(put your hand on the hull)',fx:{flag:'hull',npc:4},next:'rBoat2'}]},
   {id:'rBoat2',who:'npc',line:'Engine’s fine. It’s the water that left. Then it came back wrong.',next:'rh'},
   {id:'rTax',who:'npc',line:'You put the boat down as a dependent.',opts:[{t:'She depends on us.',fx:{npc:3},next:'rTax2'},{t:'Frog Girl’s helping me fix it.',next:'rTax3'}]},
@@ -671,11 +691,12 @@ const TREES={
   {id:'b0',who:'npc',branch:[{if:'tax_fixed',line:'The vessel people. Take a number anyway. It’s policy.',next:'bh'},{else:true,line:'Number?',next:'bh'}],
    aside:{skill:'logic',min:5,line:'FORMS: Her badge says 19 years. The kiosk on the counter is still in its plastic.'}},
   {id:'bh',opts:[{t:'How long have you worked window 4?',next:'bYears',once:1},{t:'What happens Thursday?',next:'bKiosk',once:1},
-   {t:'File a frog rescue as a nonprofit.',if:'!nonprofit',check:{skill:'logic',min:8},fx:{flag:'nonprofit',xp:80,npc:5},next:'bNon'},
+   {t:'File a frog rescue as a nonprofit.',if:'!nonprofit',check:{skill:'logic',min:8},fx:{flag:'nonprofit',xp:80,npc:5},next:'bNon'},{t:'Why do you stay, if the kiosk is coming?',if:'npc>=15',next:'bWhy',once:1},
    {t:'(slide her a cutting from Ms. Ribbons)',if:'cutting&!dmv_rose',check:{skill:'garden',min:5},fx:{flag:'dmv_rose',xp:15,npc:8,run:()=>{(st.planted.dmv=st.planted.dmv||[]).push([-2.4,-1.5]);placeScenery()}},next:'bRose'},
    INVITE,{t:'Thank you, Bernadette.',next:'END'}]},
   {id:'bYears',who:'npc',line:'Nineteen. Since the server was one county. People cried at this window. Some of them were happy.',fx:{npc:2},next:'bh'},
   {id:'bKiosk',who:'npc',line:'A kiosk. It doesn’t get tired and it doesn’t remember anybody.',opts:[{t:'We’ll remember you.',fx:{npc:4,flag:'bern_friend'},next:'bh'},{t:'Kiosks don’t take a cutting.',if:'cutting',next:'bh'}]},
+  {id:'bWhy',who:'npc',line:'Because someone cried at this window once and I gave them a tissue and a stamp. A kiosk can only do one of those.',fx:{npc:4},next:'bh'},
   {id:'bNon',who:'npc',line:'Form 501-F. “Frog.” I made it up just now. Stamped. You’re a nonprofit.',next:'bh'},
   {id:'bRose',who:'npc',line:'…I’ll put it in the window. Don’t tell the kiosk.',next:'bh'}],
  gus:[
@@ -685,16 +706,18 @@ const TREES={
   {id:'g1',who:'npc',line:'since launch. my number was 9. then i went afk for like. a while. now my number is a word',next:'g0'},
   {id:'g2',who:'npc',line:'this is nice. ok this is nice. i might log off soon. like for real. outside. idk',
    aside:{skill:'charisma',min:5,line:'READ THE ROOM: He keeps saying it so somebody will tell him not to. Or will.'},
-   opts:[{t:'You should. Outside is still there.',fx:{flag:'gus_out'},next:'g3'},{t:'Stay as long as you want.',next:'g3'}]},
+   opts:[{t:'You should. Outside is still there.',fx:{flag:'gus_out',run:()=>setTimeout(()=>{st.flags.gus_left=1;save();const g=people.gus;if(g){g.target=[3.6,-2.6];setTimeout(()=>{g.hidden=true;toast('gus_fromthe_2000s has logged off');sfx('place',.3,.5)},4000)}},2500)},next:'g3'},{t:'Stay as long as you want.',next:'g3'}]},
   {id:'g3',who:'npc',line:'cool. cool cool. thx',next:'END'},
   {id:'gWait',who:'npc',line:'…ur good at that. the waiting. most people fidget',next:'g0'}],
  june:[
-  {id:'j0',who:'npc',line:'Route 0. One loop. Where to?',opts:[{t:'Is the loop getting shorter?',next:'j1',once:1},{t:'What was at the dunes stop?',next:'j2',once:1},{t:'(hum the fence song)',check:{skill:'music',min:2},next:'jHum',once:1},INVITE,{t:'Just looking.',next:'END'}]},
+  {id:'j0',who:'npc',line:'Route 0. One loop. Where to?',opts:[{t:'What happens when the last stop goes?',if:'npc>=15',next:'jLast',once:1},{t:'Is the loop getting shorter?',next:'j1',once:1},{t:'What was at the dunes stop?',next:'j2',once:1},{t:'(hum the fence song)',check:{skill:'music',min:2},next:'jHum',once:1},INVITE,{t:'Just looking.',next:'END'}]},
+  {id:'jLast',who:'npc',line:'Then I drive the loop anyway. Somebody has to know the way, for when it comes back.',fx:{npc:4,fr:1},next:'j0'},
   {id:'j1',who:'npc',line:'Every merge, a stop goes quiet. I still pull over there. Open the doors. Nobody gets on.',fx:{npc:3},next:'j0'},
   {id:'j2',who:'npc',line:'A snack bar and a guy who sold kites. Now it’s just water with a schedule.',next:'j0'},
   {id:'jHum',who:'npc',line:'Huh. My mother hummed on this route. Different song. Same shape.',fx:{npc:5},next:'j0'}],
  priya:[
-  {id:'p0',who:'npc',line:'Mail carrier! You look like someone who hasn’t checked the group chat.',opts:[{t:'What’s in the box?',next:'p1',once:1},{t:'Do you like sorting?',next:'p2',once:1},INVITE,{t:'Later, Priya.',next:'END'}]},
+  {id:'p0',who:'npc',line:'Mail carrier! You look like someone who hasn’t checked the group chat.',opts:[{t:'Is there a letter in the box for you?',if:'npc>=15',next:'pOwn',once:1},{t:'What’s in the box?',next:'p1',once:1},{t:'Do you like sorting?',next:'p2',once:1},INVITE,{t:'Later, Priya.',next:'END'}]},
+  {id:'pOwn',who:'npc',line:'One. To my grandmother’s old flat. It merged into a parking lot on the coastal server. I keep it in my locker. It just says “I got the job.”',fx:{npc:5,fr:1},next:'p0'},
   {id:'p1',who:'npc',line:'Dead letters. Addresses that merged away. I can’t throw them out. Feels like hanging up on someone.',fx:{npc:3},next:'p0'},
   {id:'p2',who:'npc',line:'Everything goes somewhere. That’s the whole job. I find it really calming. Don’t tell anyone.',next:'p0'}],
  busker:[
@@ -705,12 +728,14 @@ const TREES={
  vas:[
   {id:'v0',who:'npc',line:'You’re here at night again. Is this for the dissertation or for you?',
    aside:{skill:'herp',min:5,line:'FIELD NOTES: Two chorus frogs by the bench have the yard’s spot pattern. They traveled.'},
-   opts:[{t:'Both.',next:'v1'},{t:'The frogs moved here from the yard.',check:{skill:'herp',min:5},fx:{flag:'yardfrogs',npc:6,xp:20},next:'v2'},{t:'Is it worth studying something that’s disappearing?',next:'v3',once:1},{t:'Goodnight, Dr. Vas.',next:'END'}]},
+   opts:[{t:'Why frogs, for you?',if:'npc>=15',next:'vWhy',once:1},{t:'Both.',next:'v1'},{t:'The frogs moved here from the yard.',check:{skill:'herp',min:5},fx:{flag:'yardfrogs',npc:6,xp:20},next:'v2'},{t:'Is it worth studying something that’s disappearing?',next:'v3',once:1},{t:'Goodnight, Dr. Vas.',next:'END'}]},
+  {id:'vWhy',who:'npc',line:'There was a pond behind my school. Then there was a parking lot. I counted the last six frogs myself. I was nine. I’ve been counting ever since.',fx:{npc:5,fr:2},next:'v0'},
   {id:'v1',who:'npc',line:'Good answer. Bad for the timeline.',next:'v0'},
   {id:'v2',who:'npc',line:'They… traveled. That’s a chapter. That’s a whole chapter. Write it down before you get sentimental.',next:'v0'},
   {id:'v3',who:'npc',line:'It’s the only kind worth studying. Things that are staying don’t need us.',fx:{npc:3},next:'v0'}],
  teodor:[
-  {id:'t0',who:'npc',line:'Hey! No swimming past the… well. There’s no past anymore. Hi.',opts:[{t:'Why are you still guarding this beach?',next:'t1',once:1},{t:'Things adapt. Frogs did.',next:'t2',once:1},INVITE,{t:'Stay dry, Teodor.',next:'END'}]},
+  {id:'t0',who:'npc',line:'Hey! No swimming past the… well. There’s no past anymore. Hi.',opts:[{t:'What will you do when they move your chair?',if:'npc>=15',next:'tChair',once:1},{t:'Why are you still guarding this beach?',next:'t1',once:1},{t:'Things adapt. Frogs did.',next:'t2',once:1},INVITE,{t:'Stay dry, Teodor.',next:'END'}]},
+  {id:'tChair',who:'npc',line:'Carry it to wherever the beach is next. A lifeguard chair doesn’t care where the water is. Neither do I.',fx:{npc:4},next:'t0'},
   {id:'t1',who:'npc',line:'Somebody should be watching when it goes. That feels like a job.',fx:{npc:3},next:'t0'},
   {id:'t2',who:'npc',line:'Yeah? I grew gills last summer. Kidding. I learned to like the cold. Same thing.',fx:{npc:3,fr:1},next:'t0'}]
 };
@@ -893,7 +918,7 @@ function townPick(k,who){
 }
 
 Q.splice(10,0,...NEWQ);
-BADGES.push(['appeal','vessel','win the appeal at window 4','bills'],['census','forty-one','count the frogs at the night pond','puddle'],['bottle','message in a bottle','fish at Low Tide Pier','marlin'],['boat','tackle box','bring Ron to the pier','marlin'],['tourist','every stop','ride Route 0 everywhere','idea'],['garden2','sister plant','plant a cutting in two places','roses']);
+BADGES.push(['appeal','vessel','win the appeal at window 4','bills'],['census','forty-one','count the frogs at the night pond','puddle'],['bottle','message in a bottle','fish at Low Tide Pier','marlin'],['boat','tackle box','bring Ron to the pier','marlin'],['tourist','every stop','ride Route 0 everywhere','idea'],['garden2','sister plant','plant a cutting in two places','roses'],['odd_dmv','regular at window 4','do every odd job at the DMV','bills'],['odd_square','local','do every odd job at Route 0','idea'],['odd_pond','night shift','do every odd job at the pond','puddle'],['odd_pier','beach bum','do every odd job at the pier','marlin']);
 // ---------- frame update ----------
 let lastT=0;
 window.__gameTick=()=>{
@@ -925,13 +950,13 @@ window.__gameTick=()=>{
  if(st.on&&rainLevel>.5&&Math.random()<dt/14)thunder();
  if(st.on)G.wake();
 };
-window.__gameHint=()=>{if(!st.on)return '';if(!choiceEl.hidden)return 'pick what to say';if(F.cast)return F.bite?`${CLICK} anywhere, now!`:'wait for the bobber…';{const q=Q[st.m];if(phase==='play'&&q&&(q.place||'yard')!==here)return `this quest is at ${PLACES[q.place||'yard'].name} · open route 0 (M)`}if(phase==='play'){const i=cur();return i>=0&&objs[i].hint?objs[i].hint():''}if(phase==='free')return `${HOLD} someone for actions · ${CLICK} townspeople to talk · route 0 (M) · skills (K)`;return ''};
+window.__gameHint=()=>{if(!st.on)return '';if(!choiceEl.hidden)return 'pick what to say';if(F.cast)return F.bite?`${CLICK} anywhere, now!`:'wait for the bobber…';{const q=Q[st.m];if(phase==='play'&&q&&(q.place||'yard')!==here)return `this quest is at ${PLACES[q.place||'yard'].name} · open route 0 (M)`}if(phase==='play'){const i=cur();return i>=0&&objs[i].hint?objs[i].hint():''}if(phase==='free')return touch?'hold for actions · tap people to talk':`${HOLD} for actions · ${CLICK} people to talk · M map · K skills`;return ''};
 window.__gamePie=(who,level,items)=>{
  if(!st.on)return items;const L=lvl();
  let out=items.map(it=>{const [label,k]=it;const need=UNLOCK[k];return need&&need>L?[label+' · lv '+need,k,'locked']:it});
  if(level!=='solo'&&perk('music',3))out=[...out,['Duet','g:duet']];
  if(level==='solo'){out=townPie(who,out);const q=Q[st.m],extra=(phase==='play'&&q&&q.pie&&(q.place||'yard')===here)?q.pie(who):[];
-  for(const o of ODD)if(here==='yard'&&o.who===who&&!st.odd[o.k]&&oddNear(o,who))extra.push([o.label,'g:odd:'+o.k]);
+  for(const o of ODD)if(here===(o.place||'yard')&&o.who===who&&!st.odd[o.k]&&oddNear(o,who))extra.push([o.label,'g:odd:'+o.k]);
   out=[...extra,...out]}
  return out
 };
@@ -943,6 +968,9 @@ window.__gameEvent=(type,e)=>{
  if(type==='act'&&e.soc){st.fr=Math.min(100,st.fr+3);const t=Date.now();if(!st.cool[e.k]||t-st.cool[e.k]>60000){st.cool[e.k]=t;const before=lvl();st.xp+=5;levelCheck(before)}
   pop(1);pop(2);if(['flirt','pdance','comp'].includes(e.k)&&SPR.love)setTimeout(()=>{pop(1,'love');pop(2,'love')},1400);if(st.fr>=75)badge('friends');save();draw()}
  if(type==='pick'&&e.k.startsWith('odd:')){const o=ODD.find(x=>x.k===e.k.slice(4)),d=o&&oddNear(o,o.who);if(!o||!d)return;
+  if(o.place){st.odd[o.k]=1;save();W.act(o.who,['jukebox','boombox','deckchair','fountain'].includes(o.k)?'laugh':'shrug');setTimeout(()=>chat(o.say[0],o.say[1]),700);
+   if(o.k==='jukebox'||o.k==='boombox')G.blip([262,330,392,330,262,392,523],{type:'square',gap:.14,dur:.12,vol:.035});if(o.k==='fountain')setTimeout(()=>burst(d.u,d.v,.9,SPR.drop,12,.03,1.2),400);if(o.k==='clock')G.blip([784,659],{type:'sine',gap:.4,dur:.5,vol:.04});
+   setTimeout(()=>reward(o.xp,2,o.done),900);const pl=ODD.filter(x=>x.place===here);if(pl.every(x=>st.odd[x.k]))badge('odd_'+here);if(ODD.every(x=>st.odd[x.k]))badge('odd');return}
   st.odd[o.k]=1;save();W.act(o.who,o.k==='roses'?'laugh':o.k==='puddle'?'swim':'shrug');setTimeout(()=>chat(o.say[0],o.say[1]),700);
   if(o.k==='flamingo'){let t=0;const spin=()=>{t+=.05;d.yaw+=.5*(1-t);d.h=Math.sin(Math.min(1,t)*Math.PI)*.25;if(t<1)setTimeout(spin,30);else d.h=0};setTimeout(spin,500)}
   if(o.k==='roses'&&SPR.love)setTimeout(()=>pop(1,'love'),400);
@@ -971,7 +999,7 @@ function draw(){
   $('.obj').innerHTML=objs.map((o,i)=>{const n=o.n||1,done=o.c>=n,now=i===c&&phase==='play';return `<li class="${done?'done':now?'now':'later'}"><span class="box">${done?'✓':''}</span><span>${o.t}${n>1?` <i>${o.c}/${n}</i>`:''}</span></li>`}).join('')}
  const q=Q[st.m];$('.extra').innerHTML=(phase==='play'||phase==='outro')&&q&&q.extra?q.extra():'';
  const oddDone=ODD.filter(o=>st.odd[o.k]).length;
- $('.odd').innerHTML=`<span>odd jobs <em>${oddDone}/${ODD.length}</em></span>`+ODD.map(o=>`<i class="${st.odd[o.k]?'done':''}">${st.odd[o.k]?'✓ ':''}${o.label.toLowerCase()}</i>`).join('');
+ $('.odd').innerHTML=`<span>odd jobs <em>${oddDone}/${ODD.length}</em> · ${PLACES[here].name}</span>`+ODD.filter(o=>(o.place||'yard')===here).map(o=>`<i class="${st.odd[o.k]?'done':''}">${st.odd[o.k]?'✓ ':''}${o.label.toLowerCase()}</i>`).join('');
  $('.badges').innerHTML=`<span>badges <em>${Object.keys(st.badges).length}/${BADGES.length}</em></span>`+BADGES.map(([k,name,how,ic])=>`<img class="px${st.badges[k]?' got':''}" src="game/ui/${ic}.png" alt="${name}" title="${st.badges[k]?name:'??? · '+how}">`).join('');
 }
 
