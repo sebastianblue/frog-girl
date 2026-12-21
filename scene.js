@@ -1106,7 +1106,9 @@ addEventListener('pointerdown',e=>{if(!buddies.hidden&&!e.target.closest('#buddi
 addEventListener('keydown',e=>{if(buddies.hidden)return;if(e.key==='Escape'){e.preventDefault();const t=teamOn;setBuddies(false);if(!t)buddyBtn.focus()}e.stopImmediatePropagation()},true);
 // The info packet sign opens the packet itself: the live Google Doc, exported as a PDF and drawn page by page with pdf.js
 // (the doc must be shared as "anyone with the link can view"). If it can't load, the visitor gets a link to open it in Google Docs.
-const PACKET_DOC='https://docs.google.com/document/d/e/2PACX-1vR59Vy6_BlzVChwhIKZEajL24_iYPzLgjuDz1eAk_9DW87CkkjNeyyKAWp0vJWsA7luMSCV_icNbvtA/pub',PACKET_SPOT=1;
+// Same approach as the shadows site: render the doc's PDF export with pdf.js on the doc's own page colour, so nothing white shows.
+// The export needs the doc shared as 'anyone with the link'; until then the published copy is drawn in the page's own fonts.
+const PACKET_ID='13FFEN-NwWAmlmSsOXiXG-y-XqVE_werwzxF2Rqo7gZM',PACKET_PDF=`https://docs.google.com/document/d/${PACKET_ID}/export?format=pdf`,PACKET_DOC='https://docs.google.com/document/d/e/2PACX-1vR59Vy6_BlzVChwhIKZEajL24_iYPzLgjuDz1eAk_9DW87CkkjNeyyKAWp0vJWsA7luMSCV_icNbvtA/pub',PACKET_BG='#073763',PACKET_SPOT=1;
 const packetEl=document.getElementById('packet'),packetPages=document.getElementById('packetPages');let packetMsg=document.getElementById('packetMsg'),packetLoad=null;
 document.getElementById('packetDoc').href=PACKET_DOC;
 function openPacket(){packetOn=true;packetEl.hidden=false;placesEl.classList.add('talk');packetEl.querySelector('.x').focus({preventScroll:true});if(!packetLoad)packetLoad=loadPacket()}
@@ -1114,11 +1116,39 @@ function closePacket(){if(!packetOn)return;packetOn=false;packetEl.hidden=true;S
 packetEl.querySelector('.x').addEventListener('click',e=>{e.stopPropagation();closePacket()});
 packetEl.addEventListener('pointerdown',e=>{if(e.target===packetEl)closePacket()});
 addEventListener('keydown',e=>{if(!packetOn)return;if(e.key==='Escape'){e.preventDefault();closePacket()}e.stopImmediatePropagation()},true);
-// The packet is a published Google Doc, shown live: edits to the doc appear here without a deploy.
-function loadPacket(){
+async function loadPacket(){
  packetMsg.className='msg loading';packetMsg.textContent='loading the packet';
- const f=document.createElement('iframe');f.className='doc';f.title='Info packet';f.src=PACKET_DOC+'?embedded=true';f.loading='eager';
- f.onload=()=>{packetMsg.remove();f.classList.add('on')};packetPages.append(f);return true
+ try{await packetPdf()}catch(e){
+  try{await packetHtml()}catch(e2){packetMsg.className='msg';packetMsg.innerHTML=`The packet couldn’t load here. <a href="${PACKET_DOC}" target="_blank" rel="noopener">Open it in a new tab ↗</a>`;packetLoad=null}
+ }
+}
+async function packetPdf(){
+ const lib=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+ lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+ const doc=await lib.getDocument({url:PACKET_PDF}).promise;
+ const cssW=packetPages.clientWidth,dpr=Math.min(2,devicePixelRatio||1);
+ for(let n=1;n<=doc.numPages;n++){
+  const page=await doc.getPage(n),v1=page.getViewport({scale:1}),vp=page.getViewport({scale:cssW*dpr/v1.width});
+  const pg=document.createElement('div'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{alpha:false});pg.className='pg';cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+  cx.fillStyle=PACKET_BG;cx.fillRect(0,0,cv.width,cv.height);
+  await page.render({canvasContext:cx,viewport:vp,background:PACKET_BG}).promise;pg.append(cv);
+  for(const an of await page.getAnnotations({intent:'display'})){const url=an.url||an.unsafeUrl;if(an.subtype!=='Link'||!url)continue;const [x1,y1,x2,y2]=v1.convertToViewportRectangle(an.rect),a=document.createElement('a');
+   a.href=url;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label',an.title||url);
+   Object.assign(a.style,{left:Math.min(x1,x2)/v1.width*100+'%',top:Math.min(y1,y2)/v1.height*100+'%',width:Math.abs(x2-x1)/v1.width*100+'%',height:Math.abs(y2-y1)/v1.height*100+'%'});pg.append(a)}
+  if(n===1)packetMsg.remove();packetPages.append(pg);page.cleanup()
+ }
+}
+async function packetHtml(){
+ const r=await fetch(PACKET_DOC+'?embedded=true');if(!r.ok)throw new Error('pub');
+ const d=new DOMParser().parseFromString(await r.text(),'text/html'),body=d.querySelector('.doc-content');if(!body)throw new Error('pub');
+ body.querySelectorAll('script,iframe,object,embed').forEach(x=>x.remove());
+ body.querySelectorAll('*').forEach(x=>{for(const at of [...x.attributes])if(/^on/i.test(at.name))x.removeAttribute(at.name)});
+ body.querySelector('p.title')?.remove();
+ body.querySelectorAll('a[href]').forEach(a=>{try{const u=new URL(a.getAttribute('href'),location.href);if(/(^|\.)google\.com$/.test(u.hostname)&&u.pathname==='/url'&&u.searchParams.get('q'))a.href=u.searchParams.get('q');if(!/^https?:|^mailto:/.test(a.href))a.removeAttribute('href')}catch(e){a.removeAttribute('href')}a.target='_blank';a.rel='noopener'});
+ const css=[...d.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ const host=document.createElement('div');host.className='pubdoc';const sh=host.attachShadow({mode:'open'});
+ sh.innerHTML=`<style>${css}\n:host{display:block}.doc-content{max-width:none!important;margin:0!important;padding:clamp(28px,6vw,72px) clamp(18px,6vw,72px)!important;background:${PACKET_BG}!important}a{color:inherit}</style>`;
+ sh.append(document.importNode(body,true));packetMsg.remove();packetPages.append(host)
 }
 function setNet(t){netEl.textContent=t||'2 players on this server'}
 function finishType(){clearInterval(typing);typing=null;bubble.classList.add('ready');setNet()}
